@@ -1,0 +1,114 @@
+// Drives the real MCP server over HTTP, the way TrueForge does, and checks the safety guards.
+import { test } from 'node:test';
+import * as assert from 'node:assert/strict';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import { AddressInfo } from 'node:net';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import { createServer } from '../src/server/main';
+
+const root = path.resolve(__dirname, '..', '..');
+
+async function boot() {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'curefund-'));
+  const { server, store } = createServer({ dataDir, casesDir: path.join(root, 'cases'), timeScale: 1e12, trueforgeUrl: 'http://127.0.0.1:9' });
+  await new Promise<void>(r => server.listen(0, '127.0.0.1', () => r()));
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const client = new Client({ name: 'test', version: '1' });
+  await client.connect(new StreamableHTTPClientTransport(new URL(base + '/mcp')));
+  const call = async (name: string, args: Record<string, unknown> = {}) => {
+    const r: any = await client.callTool({ name, arguments: args });
+    const t = r.content[0].text as string;
+    return { error: !!r.isError, text: t, json: (() => { try { return JSON.parse(t); } catch { return null; } })() };
+  };
+  return { server, store, base, client, call, close: async () => { await client.close(); server.close(); } };
+}
+
+test('agent flow: load, plan, check, submit once, message, payouts', async () => {
+  const s = await boot();
+  try {
+    const tools = (await s.client.listTools()).tools.map(t => t.name).sort();
+    assert.deepEqual(tools, ['assess_source', 'build_plan', 'check_plan', 'get_desk_sheet', 'load_case', 'payout_status', 'read_document', 'send_family_message', 'submit_plan_applications', 'track_payouts']);
+    const c = await s.call('load_case', { case_name: 'sample-1-normal' });
+    assert.equal(c.json.need.amount, 300000);
+    const a = await s.call('assess_source', { source_id: 'S3' });
+    assert.equal(a.json.available, 90000);
+    assert.equal(a.json.doc.status, 'match');
+    const p = await s.call('build_plan');
+    const id = p.json.plan_id as string;
+    assert.equal(p.json.family_cost, 3176);
+
+    // Not checked yet: refused.
+    assert.match((await s.call('submit_plan_applications', { plan_id: id })).text, /check_plan/);
+    // A draft with an invented figure fails the check.
+    const bad = await s.call('check_plan', { plan_id: id, draft_answer: 'You can also borrow ₹50,000 from a friend.' });
+    assert.equal(bad.json.ok, false);
+    assert.deepEqual(bad.json.numbers_not_from_plan, ['₹50,000']);
+    const good = await s.call('check_plan', { plan_id: id, draft_answer: 'Family cost ₹3,176 instead of ₹26,630.' });
+    assert.equal(good.json.ok, true);
+
+    const sub = await s.call('submit_plan_applications', { plan_id: id });
+    assert.equal(sub.error, false);
+    assert.equal(sub.json.submitted.length, 5);
+    assert.deepEqual(sub.json.submitted.map((x: any) => x.amount), [45000, 100000, 90000, 65000, 65000]);
+    assert.match((await s.call('submit_plan_applications', { plan_id: id })).text, /already submitted/);
+
+    const msg = await s.call('send_family_message', { plan_id: id, to: 'Brother: Rahul', language: 'both' });
+    assert.match(msg.json.sent.body, /अस्पताल/);
+    assert.match((await s.call('send_family_message', { plan_id: id, to: 'brother: rahul', language: 'en' })).text, /already sent/);
+
+    // timeScale is huge in the test, so every payout is already due.
+    const st = await s.call('payout_status', { plan_id: id });
+    assert.equal(st.json.all_credited, true);
+    // TrueForge is not running in the test: the schedule is refused cleanly, nothing is recorded.
+    const tr = await s.call('track_payouts', { plan_id: id });
+    assert.equal(tr.error, true);
+    assert.equal(s.store.state.schedules.length, 0);
+  } finally { await s.close(); }
+});
+
+test('a changed case makes the old plan id unusable', async () => {
+  const s = await boot();
+  try {
+    await s.call('load_case', { case_name: 'sample-1-normal' });
+    const id = (await s.call('build_plan')).json.plan_id;
+    await s.call('check_plan', { plan_id: id, draft_answer: 'ok' });
+    await s.call('load_case', { case_name: 'sample-3-bridge' });
+    await s.call('build_plan');
+    assert.match((await s.call('submit_plan_applications', { plan_id: id })).text, /out of date/);
+  } finally { await s.close(); }
+});
+
+test('shortfall plans still submit what exists and say what is missing; documents are read with line numbers', async () => {
+  const s = await boot();
+  try {
+    await s.call('load_case', { case_name: 'sample-2-hard' });
+    const p = await s.call('build_plan');
+    assert.equal(p.json.status, 'shortfall');
+    await s.call('check_plan', { plan_id: p.json.plan_id, draft_answer: 'Short by ₹90,000.' });
+    const sub = await s.call('submit_plan_applications', { plan_id: p.json.plan_id });
+    assert.match(sub.json.note, /₹90,000/);
+    const c = await s.call('load_case', { case_name: 'sample-1-normal' });
+    const doc = await s.call('read_document', { doc_ref: c.json.sources[2].doc_ref });
+    assert.match(doc.text, /^docs\/.*\n1\| /);
+    assert.equal((await s.call('read_document', { doc_ref: '../../etc/passwd' })).error, true);
+  } finally { await s.close(); }
+});
+
+test('REST: upload your own case and get the plan, desk sheet and message', async () => {
+  const s = await boot();
+  try {
+    const csv = 'id,type,amount,rate_pct,note\nN,need,50000,,deadline_hours=6; admission=2026-12-16\nA,savings,20000,0,\nB,credit_card,40000,42,\n';
+    const up = await fetch(s.base + '/api/case', { method: 'POST', body: JSON.stringify({ name: 'mine', csv }) });
+    assert.equal(up.status, 200);
+    const plan: any = await (await fetch(s.base + '/api/plan', { method: 'POST' })).json();
+    assert.equal(plan.plan.coveredInTime, 50000);
+    const st: any = await (await fetch(s.base + '/api/state')).json();
+    assert.match(st.deskSheet, /row/);
+    assert.ok(st.message.en.length > 20);
+    const bad = await fetch(s.base + '/api/case', { method: 'POST', body: '{"name":"../../x"}' });
+    assert.equal(bad.status, 400);
+  } finally { await s.close(); }
+});
