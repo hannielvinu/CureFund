@@ -1,0 +1,24 @@
+{
+ "status": "shortfall",
+ "allocations": [
+  {
+   "id": "R1",
+   "role": "pay_now",
+   "amount": 172333
+  }
+ ],
+ "shortfall": 159667,
+ "familyCost": 12635,
+ "loanAppCost": 15308,
+ "stops": [
+  {
+   "id": "R3",
+   "code": "FD_ALREADY_PLEDGED"
+  },
+  {
+   "id": "R4",
+   "code": "FD_ALREADY_PLEDGED"
+  }
+ ],
+ "problems": []
+}

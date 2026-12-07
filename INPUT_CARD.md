@@ -1,0 +1,57 @@
+# Input card
+
+Curefund reads one file, `family.csv`, and optional documents next to it. Use it to make your own case.
+
+## family.csv columns
+
+| column | required | example | meaning |
+|---|---|---|---|
+| `id` | yes | `S3` | your name for the row |
+| `type` | yes | `fd` | `need`, `savings`, `health_insurance`, `fd`, `gold`, `credit_card`, `policy_loan`, `pf`, `loan_app` |
+| `holder` | no | `Ramesh Kulkarni` | whose money it is |
+| `institution` | no | `HDFC Bank` | bank, insurer or lender |
+| `amount` | yes | `100000`, `₹1,00,000`, `1 lakh`, `1L`, `100k` | for `need`: the deposit; otherwise the balance, sum insured, deposit, gold value, surrender value, withdrawable PF or available card limit |
+| `rate_pct` | for loans | `7.1` | yearly %: FD rate, gold-loan rate, card interest, policy-loan rate, PF growth given up, loan-app rate |
+| `lien` | fd only | `yes` / `no` | FD already pledged for another loan |
+| `cover_start` | health_insurance | `2023-04-01` | policy start date |
+| `waiting_days` | health_insurance | `30` | waiting period before a claim is allowed |
+| `doc_ref` | no | `docs/fd_receipt.txt` | a supporting document in the case folder |
+| `note` | need row | `deadline_hours=10; admission=2026-12-16; horizon_days=90; patient=Ramesh` | anything else; for the need row it carries the deadline |
+
+Header names are flexible: `balance`, `value`, `bank`, `interest`, `pledged`, `remarks` and similar are understood.
+
+## The need row
+
+```
+N1,need,Ramesh Kulkarni,City Care Hospital Pune,300000,,,,,,deadline_hours=10; horizon_days=90; admission=2026-12-16; patient=Ramesh Kulkarni
+```
+
+- `deadline_hours`: hours until the hospital needs the money (required)
+- `admission`: admission date, YYYY-MM-DD (required; used for insurance waiting periods)
+- `horizon_days`: how long the family will take to repay, default 90
+
+## Documents (optional)
+
+Plain text, one `Label: value` per line, for example `docs/fd_receipt.txt`:
+
+```
+HDFC Bank: fixed deposit receipt
+Principal: 100000
+Lien marked: no
+```
+
+If a document disagrees with family.csv, that source is held back until the family confirms. Labels Curefund reads are listed in [RUBRIC.md](RUBRIC.md#5-documents-optional).
+
+## Three samples
+
+| folder | what it shows |
+|---|---|
+| [`cases/sample-1-normal`](cases/sample-1-normal) | savings + insurance + loan against FD pay now; a gold loan bridges until the PF withdrawal arrives. Family cost ₹3,176 vs ₹26,630 on a loan app. With six documents, all cited by line. |
+| [`cases/sample-2-hard`](cases/sample-2-hard) | insurance still in its waiting period, an FD already pledged, a duplicate row, an instruction hidden in a note, and an honest ₹90,000 shortfall. |
+| [`cases/sample-3-bridge`](cases/sample-3-bridge) | only a credit card is fast enough; PF and a policy loan repay it within days, cutting card interest. |
+
+## Try your own
+
+- In the app: **Use my own file** → pick a family.csv (and its documents).
+- In TrueForge: open the `curefund` agent, then say "Load my case" after uploading it in the app, or name a folder: "Use case sample-2-hard".
+- In the terminal: copy a folder into `cases/`, then `npm run ask -- --case <folder> "Make the plan."`

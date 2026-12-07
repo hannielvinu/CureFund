@@ -1,0 +1,35 @@
+{
+ "status": "ok",
+ "allocations": [
+  {
+   "id": "B2",
+   "role": "bridge",
+   "amount": 50000
+  },
+  {
+   "id": "B2",
+   "role": "bridge",
+   "amount": 100000
+  },
+  {
+   "id": "B1",
+   "role": "pay_now",
+   "amount": 30000
+  },
+  {
+   "id": "B3",
+   "role": "repays_later",
+   "amount": 100000
+  },
+  {
+   "id": "B4",
+   "role": "repays_later",
+   "amount": 50000
+  }
+ ],
+ "shortfall": 0,
+ "familyCost": 3625,
+ "loanAppCost": 21304,
+ "stops": [],
+ "problems": []
+}

@@ -1,0 +1,9 @@
+id,type,holder,institution,amount,rate_pct,lien,cover_start,waiting_days,doc_ref,note
+N,need,Patient,Hospital,471000,,,,,,deadline_hours=4; horizon_days=90; admission=2026-12-10
+R1,fd,Ravi,Inst0,30500,6.0,no,,,,
+R2,pf,Ravi,Inst1,275000,8.3,,,,docs/pf_1.txt,
+R3,health_insurance,Asha,Inst2,144001,0,,2026-02-04,30,,
+R4,policy_loan,Asha,Inst3,123000,10.7,,,,,
+R5,savings,Asha,Inst4,321000,0,,,,docs/savings_4.txt,
+R6,credit_card,Ravi,Inst5,360000,35.07,,,,,
+R7,savings,Meena,Inst6,240333,0,,,,docs/savings_6.txt,

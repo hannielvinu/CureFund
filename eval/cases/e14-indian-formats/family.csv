@@ -1,0 +1,5 @@
+id,type,holder,institution,amount,rate_pct,lien,cover_start,waiting_days,doc_ref,note
+N,need,Patient,Hospital,"₹2,50,000",,,,,,deadline_hours=9; horizon_days=90; admission=2026-12-16
+F,fd,Asha,Bank,2 lakh,6.5%,,,,,
+G,gold,Asha,Bank,1.2L,10,,,,,
+S,savings,Asha,Bank,15k,0,,,,,

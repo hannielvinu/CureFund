@@ -1,0 +1,25 @@
+{
+ "status": "ok",
+ "allocations": [
+  {
+   "id": "R2",
+   "role": "bridge",
+   "amount": 242000
+  },
+  {
+   "id": "R1",
+   "role": "repays_later",
+   "amount": 242000
+  }
+ ],
+ "shortfall": 0,
+ "familyCost": 10601,
+ "loanAppCost": null,
+ "stops": [
+  {
+   "id": "R3",
+   "code": "FD_ALREADY_PLEDGED"
+  }
+ ],
+ "problems": []
+}

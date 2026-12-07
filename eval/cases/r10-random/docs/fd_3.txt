@@ -1,0 +1,3 @@
+Statement (SYNTHETIC)
+Principal: 140000
+Lien marked: no

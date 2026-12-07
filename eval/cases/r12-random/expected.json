@@ -1,0 +1,30 @@
+{
+ "status": "shortfall",
+ "allocations": [
+  {
+   "id": "R7",
+   "role": "bridge",
+   "amount": 328800
+  },
+  {
+   "id": "R1",
+   "role": "pay_now",
+   "amount": 253001
+  },
+  {
+   "id": "R2",
+   "role": "repays_later",
+   "amount": 328800
+  }
+ ],
+ "shortfall": 108199,
+ "familyCost": 6716,
+ "loanAppCost": 42534,
+ "stops": [
+  {
+   "id": "R6",
+   "code": "DOC_MISMATCH"
+  }
+ ],
+ "problems": []
+}

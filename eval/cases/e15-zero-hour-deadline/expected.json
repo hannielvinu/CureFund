@@ -1,0 +1,25 @@
+{
+ "status": "shortfall",
+ "allocations": [
+  {
+   "id": "C",
+   "role": "bridge",
+   "amount": 50000
+  },
+  {
+   "id": "S",
+   "role": "pay_now",
+   "amount": 30000
+  },
+  {
+   "id": "I",
+   "role": "repays_later",
+   "amount": 50000
+  }
+ ],
+ "shortfall": 20000,
+ "familyCost": 58,
+ "loanAppCost": null,
+ "stops": [],
+ "problems": []
+}

@@ -1,0 +1,35 @@
+{
+ "status": "shortfall",
+ "allocations": [
+  {
+   "id": "R2",
+   "role": "pay_now",
+   "amount": 310000
+  },
+  {
+   "id": "R3",
+   "role": "pay_now",
+   "amount": 201750
+  },
+  {
+   "id": "R4",
+   "role": "pay_now",
+   "amount": 120000
+  },
+  {
+   "id": "R5",
+   "role": "pay_now",
+   "amount": 17625
+  }
+ ],
+ "shortfall": 44625,
+ "familyCost": 4258,
+ "loanAppCost": null,
+ "stops": [
+  {
+   "id": "R1",
+   "code": "DOC_MISMATCH"
+  }
+ ],
+ "problems": []
+}

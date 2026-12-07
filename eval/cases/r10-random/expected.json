@@ -1,0 +1,25 @@
+{
+ "status": "ok",
+ "allocations": [
+  {
+   "id": "R2",
+   "role": "bridge",
+   "amount": 79000
+  },
+  {
+   "id": "R3",
+   "role": "repays_later",
+   "amount": 79000
+  }
+ ],
+ "shortfall": 0,
+ "familyCost": 760,
+ "loanAppCost": 2727,
+ "stops": [
+  {
+   "id": "R4",
+   "code": "DOC_MISMATCH"
+  }
+ ],
+ "problems": []
+}

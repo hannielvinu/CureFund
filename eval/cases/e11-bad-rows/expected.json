@@ -1,0 +1,36 @@
+{
+ "status": "shortfall",
+ "allocations": [
+  {
+   "id": "S",
+   "role": "pay_now",
+   "amount": 20000
+  }
+ ],
+ "shortfall": 30000,
+ "familyCost": 0,
+ "loanAppCost": null,
+ "stops": [],
+ "problems": [
+  {
+   "row": 3,
+   "code": "BAD_TYPE"
+  },
+  {
+   "row": 4,
+   "code": "BAD_AMOUNT"
+  },
+  {
+   "row": 5,
+   "code": "BAD_RATE"
+  },
+  {
+   "row": 6,
+   "code": "BAD_DATE"
+  },
+  {
+   "row": 7,
+   "code": "MISSING_FIELD"
+  }
+ ]
+}

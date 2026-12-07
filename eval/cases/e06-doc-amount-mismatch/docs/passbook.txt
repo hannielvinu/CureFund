@@ -1,0 +1,2 @@
+Bank passbook (SYNTHETIC)
+Balance: 20,000

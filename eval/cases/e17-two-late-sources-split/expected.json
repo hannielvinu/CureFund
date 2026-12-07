@@ -1,0 +1,45 @@
+{
+ "status": "ok",
+ "allocations": [
+  {
+   "id": "C",
+   "role": "bridge",
+   "amount": 15000
+  },
+  {
+   "id": "C",
+   "role": "bridge",
+   "amount": 90000
+  },
+  {
+   "id": "G",
+   "role": "bridge",
+   "amount": 75000
+  },
+  {
+   "id": "S",
+   "role": "pay_now",
+   "amount": 20000
+  },
+  {
+   "id": "L",
+   "role": "repays_later",
+   "amount": 15000
+  },
+  {
+   "id": "L",
+   "role": "repays_later",
+   "amount": 75000
+  },
+  {
+   "id": "P",
+   "role": "repays_later",
+   "amount": 90000
+  }
+ ],
+ "shortfall": 0,
+ "familyCost": 4376,
+ "loanAppCost": null,
+ "stops": [],
+ "problems": []
+}

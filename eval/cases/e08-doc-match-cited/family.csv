@@ -1,0 +1,4 @@
+id,type,holder,institution,amount,rate_pct,lien,cover_start,waiting_days,doc_ref,note
+N,need,Patient,Hospital,70000,,,,,,deadline_hours=6; horizon_days=90; admission=2026-12-16
+F,fd,Asha,Bank,100000,7,no,,,docs/fd.txt,
+S,savings,Asha,Bank,10000,0,,,,docs/sb.txt,

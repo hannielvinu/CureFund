@@ -1,0 +1,6 @@
+id,type,holder,institution,amount,rate_pct,lien,cover_start,waiting_days,doc_ref,note
+N,need,Patient,Hospital,590000,,,,,,deadline_hours=48; horizon_days=30; admission=2026-12-19
+R1,credit_card,Ravi,Inst0,253500,33.08,,,,,
+R2,gold,Ravi,Inst1,364000,10.68,,,,,
+R3,fd,Ravi,Inst2,367001,6.9,no,,,,
+R4,fd,Ravi,Inst3,60500,7.1,no,,,,

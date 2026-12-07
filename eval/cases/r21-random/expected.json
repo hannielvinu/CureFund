@@ -1,0 +1,15 @@
+{
+ "status": "shortfall",
+ "allocations": [
+  {
+   "id": "R3",
+   "role": "pay_now",
+   "amount": 272700
+  }
+ ],
+ "shortfall": 429300,
+ "familyCost": 3586,
+ "loanAppCost": 45813,
+ "stops": [],
+ "problems": []
+}

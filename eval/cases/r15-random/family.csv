@@ -1,0 +1,8 @@
+id,type,holder,institution,amount,rate_pct,lien,cover_start,waiting_days,doc_ref,note
+N,need,Patient,Hospital,441000,,,,,,deadline_hours=6; horizon_days=60; admission=2026-12-11
+R1,health_insurance,Meena,Inst0,391000,0,,2026-10-14,0,,
+R2,policy_loan,Ravi,Inst1,371001,10.0,,,,,
+R3,savings,Meena,Inst2,387333,0,,,,,
+R4,health_insurance,Ravi,Inst3,284000,0,,2026-08-15,90,,
+R5,loan_app,Asha,Inst4,22000,32.68,,,,,
+R6,gold,Meena,Inst5,42333,16.0,,,,,

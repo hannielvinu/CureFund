@@ -1,0 +1,20 @@
+{
+ "status": "ok",
+ "allocations": [
+  {
+   "id": "G",
+   "role": "pay_now",
+   "amount": 90000
+  }
+ ],
+ "shortfall": 0,
+ "familyCost": 2441,
+ "loanAppCost": null,
+ "stops": [
+  {
+   "id": "F",
+   "code": "FD_ALREADY_PLEDGED"
+  }
+ ],
+ "problems": []
+}

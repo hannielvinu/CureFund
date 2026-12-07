@@ -1,0 +1,3 @@
+FD receipt (SYNTHETIC)
+Principal: 100000
+Lien marked: yes

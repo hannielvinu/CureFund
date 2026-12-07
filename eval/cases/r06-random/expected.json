@@ -1,0 +1,25 @@
+{
+ "status": "ok",
+ "allocations": [
+  {
+   "id": "R2",
+   "role": "pay_now",
+   "amount": 205249
+  },
+  {
+   "id": "R3",
+   "role": "pay_now",
+   "amount": 330301
+  },
+  {
+   "id": "R4",
+   "role": "pay_now",
+   "amount": 54450
+  }
+ ],
+ "shortfall": 0,
+ "familyCost": 4310,
+ "loanAppCost": null,
+ "stops": [],
+ "problems": []
+}

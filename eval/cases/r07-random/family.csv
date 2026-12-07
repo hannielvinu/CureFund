@@ -1,0 +1,5 @@
+id,type,holder,institution,amount,rate_pct,lien,cover_start,waiting_days,doc_ref,note
+N,need,Patient,Hospital,94000,,,,,,deadline_hours=0; horizon_days=90; admission=2026-12-10
+R1,fd,Meena,Inst0,174333,6.54,no,,,,
+R2,loan_app,Asha,Inst1,199000,40.56,,,,,
+R3,pf,Asha,Inst2,237333,8.2,,,,,

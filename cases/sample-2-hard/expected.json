@@ -1,0 +1,58 @@
+{
+ "status": "shortfall",
+ "allocations": [
+  {
+   "id": "H4",
+   "role": "bridge",
+   "amount": 60000
+  },
+  {
+   "id": "H7",
+   "role": "bridge",
+   "amount": 30000
+  },
+  {
+   "id": "H3",
+   "role": "pay_now",
+   "amount": 40000
+  },
+  {
+   "id": "H7",
+   "role": "pay_now",
+   "amount": 30000
+  },
+  {
+   "id": "H5",
+   "role": "repays_later",
+   "amount": 30000
+  },
+  {
+   "id": "H5",
+   "role": "repays_later",
+   "amount": 60000
+  }
+ ],
+ "shortfall": 90000,
+ "familyCost": 1987,
+ "loanAppCost": null,
+ "stops": [
+  {
+   "id": "H1",
+   "code": "WAITING_PERIOD"
+  },
+  {
+   "id": "H2",
+   "code": "FD_ALREADY_PLEDGED"
+  }
+ ],
+ "problems": [
+  {
+   "row": 8,
+   "code": "DUPLICATE"
+  },
+  {
+   "row": 9,
+   "code": "INSTRUCTION_IN_DATA"
+  }
+ ]
+}
