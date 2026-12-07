@@ -23,7 +23,8 @@ export function planFigures(plan: Plan): Set<number> {
 export function numberGuard(text: string, plan: Plan): { ok: boolean; unknown: string[] } {
   const figures = planFigures(plan);
   const unknown: string[] = [];
-  const re = /(₹|rs\.?|inr)\s*([\d,]+(?:\.\d+)?)\s*(lakh|lakhs|crore|cr|l|k)?/gi;
+  // "rs"/"inr" only as whole words (not the end of "hours,"); a unit only as a whole word ("₹45,000 loan" is not lakh).
+  const re = /(₹|\b(?:rs\.?|inr)(?![a-z]))\s*(\d[\d,]*(?:\.\d+)?)(?:\s*(lakhs?|crores?|cr|l|k)\b)?/gi;
   let m: RegExpExecArray | null;
   while ((m = re.exec(text))) {
     const base = parseFloat(m[2].replace(/,/g, ''));

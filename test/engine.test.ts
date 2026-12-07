@@ -103,6 +103,11 @@ test('number guard rejects any rupee figure the engine did not produce', () => {
   const bad = numberGuard('You can also borrow ₹1,23,456 more.', plan);
   assert.equal(bad.ok, false);
   assert.deepEqual(bad.unknown, ['₹1,23,456']);
+  // Regressions found in a live run: words ending in "rs"/"inr", and units glued to the next word.
+  assert.equal(numberGuard('Pay in 10 hours, then wait 72 hours, ok.', plan).ok, true);
+  assert.equal(numberGuard('₹45,000 loan against FD; ₹90,000 later.', plan).ok, true);
+  assert.equal(numberGuard('Rs. 3 lakh in total; INR 3,176 cost.', plan).ok, true);
+  assert.deepEqual(numberGuard('Rs 5k extra', plan).unknown, ['Rs 5k']);
 });
 
 test('recheck catches a reported plan that differs from the file', () => {

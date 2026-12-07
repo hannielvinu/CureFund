@@ -10,6 +10,9 @@
   },
   "scripts": {
     "build": "tsc -p .",
+    "start": "tsc -p . && node scripts/start.mjs",
+    "setup": "node scripts/setup.mjs",
+    "ask": "node scripts/ask.mjs",
     "test": "tsc -p . && node --test \"out/test/*.test.js\"",
     "score": "tsc -p . && node out/scripts/score.js"
   },
