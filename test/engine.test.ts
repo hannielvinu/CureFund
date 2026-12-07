@@ -123,3 +123,27 @@ test('desk sheet and family message use only plan figures, in English and Hindi'
   assert.match(msg.hi, /अस्पताल/);
   assert.match(sheet, /row 5/);
 });
+
+import { loadCaseDir, planCase, checkDocument } from '../src/engine';
+
+test('sample 1 with its documents: every document matches and is cited by line', () => {
+  const c = loadCaseDir(path.join(root, 'cases', 'sample-1-normal'));
+  assert.equal(Object.keys(c.docs).length, 6);
+  const plan = planCase(c);
+  assert.ok(plan.assessed.filter(a => a.id !== 'S7').every(a => a.doc.status === 'match'), JSON.stringify(plan.assessed.map(a => [a.id, a.doc.status])));
+  assert.equal(plan.familyCost, 3176);
+  assert.match(plan.assessed.find(a => a.id === 'S3')!.cite, /fd_receipt\.txt line 3/);
+});
+
+test('a document that disagrees with family.csv stops that source', () => {
+  const c = loadCaseDir(path.join(root, 'cases', 'sample-1-normal'));
+  const docs = { ...c.docs, 'docs/fd_receipt.txt': c.docs['docs/fd_receipt.txt'].replace('Lien marked: no', 'Lien marked: yes') };
+  const plan = buildPlan(c.parsed, docs);
+  const fd = plan.assessed.find(a => a.id === 'S3')!;
+  assert.equal(fd.stop?.code, 'DOC_MISMATCH');
+  assert.match(fd.stop!.message, /lien/);
+  assert.deepEqual(planInvariants(plan), []);
+  const src = c.parsed.sources.find(s => s.id === 'S1')!;
+  assert.equal(checkDocument(src, 'Balance: 45,000').status, 'match');
+  assert.equal(checkDocument(src, 'Balance: 40,000').status, 'mismatch');
+});

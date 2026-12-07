@@ -1,0 +1,6 @@
+HDFC Bank: fixed deposit receipt (SYNTHETIC)
+Depositor: Ramesh Kulkarni
+Principal: 100000
+Rate (% p.a.): 7.1
+Lien marked: no
+Maturity: 2027-08-01

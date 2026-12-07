@@ -1,0 +1,4 @@
+EPFO: member passbook extract (SYNTHETIC)
+Member: Meena Kulkarni
+Withdrawable for medical treatment: 120000
+Interest rate (% p.a.): 8.25

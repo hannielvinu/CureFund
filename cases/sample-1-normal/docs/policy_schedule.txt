@@ -1,0 +1,6 @@
+Star Health: policy schedule (SYNTHETIC)
+Insured: Ramesh Kulkarni
+Policy start: 2023-04-01
+Initial waiting period (days): 30
+Sum insured remaining: 100000
+Cashless: yes, network hospital City Care Hospital Pune

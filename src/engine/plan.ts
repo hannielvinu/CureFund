@@ -2,6 +2,7 @@
 // money repaying expensive money when it arrives. Pure arithmetic: no model ever touches a number.
 import { ParsedCase, SourceRow, RowProblem } from './parse';
 import { RULES, SourceType } from './rules';
+import { checkDocument, DocCheck } from './docs';
 
 export interface Assessed {
   id: string;
@@ -20,6 +21,7 @@ export interface Assessed {
   downside: string;
   formula: string;
   cite: string;
+  doc: DocCheck;
 }
 
 export interface Allocation {
@@ -64,8 +66,9 @@ function daysBetween(a: string, b: string): number {
   return Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86_400_000);
 }
 
-export function assess(src: SourceRow, admission: string, deadlineHours: number): Assessed {
+export function assess(src: SourceRow, admission: string, deadlineHours: number, docText?: string): Assessed {
   const rule = RULES[src.type];
+  const doc = checkDocument(src, docText);
   const rate = rule.fixedRate !== null ? rule.fixedRate : src.ratePct + rule.rateAdd;
   let available = rupees(src.amount * rule.share);
   let stop: Assessed['stop'] = null;
@@ -79,6 +82,9 @@ export function assess(src: SourceRow, admission: string, deadlineHours: number)
       stop = { code: 'WAITING_PERIOD', message: `Cover started ${src.coverStart}; on admission (${admission}) only ${served} of the ${src.waitingDays} waiting days have passed, so this cover cannot be used for this treatment.` };
     }
   }
+  if (doc.status === 'mismatch') {
+    stop = { code: 'DOC_MISMATCH', message: doc.message };
+  }
   if (rule.neverAuto) {
     stop = stop ?? { code: 'NEVER_AUTO', message: 'Shown only to compare costs. Curefund never borrows from a loan app for you.' };
   }
@@ -89,13 +95,14 @@ export function assess(src: SourceRow, admission: string, deadlineHours: number)
     id: src.id, row: src.row, type: src.type, label: rule.label, institution: src.institution, holder: src.holder,
     stated: src.amount, available: usable ? available : 0, ratePct: Math.round(rate * 100) / 100, hours: rule.hours,
     inTime: rule.hours <= deadlineHours, usable, stop, downside: rule.downside, formula,
-    cite: `family.csv row ${src.row}${src.docRef ? ` · ${src.docRef}` : ''}`,
+    cite: `family.csv row ${src.row}${doc.status === 'match' ? ` · ${src.docRef} line ${doc.checks[0].line}` : ''}`,
+    doc,
   };
 }
 
 const lineCost = (amount: number, ratePct: number, days: number) => (amount * ratePct * days) / (100 * 365);
 
-export function buildPlan(parsed: ParsedCase): Plan {
+export function buildPlan(parsed: ParsedCase, docs: Record<string, string> = {}): Plan {
   const base = {
     patient: parsed.need?.patient ?? '', need: parsed.need?.amount ?? 0, deadlineHours: parsed.need?.deadlineHours ?? 0,
     horizonDays: parsed.need?.horizonDays ?? 0, admission: parsed.need?.admission ?? '',
@@ -105,7 +112,7 @@ export function buildPlan(parsed: ParsedCase): Plan {
     return { ...base, status: 'stop', stopReason: parsed.needProblem ?? 'No need row.', assessed: [], allocations: [], coveredInTime: 0, shortfall: 0, familyCost: 0, loanAppCost: null, savedVsLoanApp: null, warnings: [] };
   }
   const { amount: need, deadlineHours, horizonDays, admission } = parsed.need;
-  const assessed = parsed.sources.map(s => assess(s, admission, deadlineHours));
+  const assessed = parsed.sources.map(s => assess(s, admission, deadlineHours, s.docRef ? docs[s.docRef] : undefined));
   const order = (a: Assessed, b: Assessed) => a.ratePct - b.ratePct || a.hours - b.hours || a.row - b.row;
 
   // 1. In time: cheapest first until the need is met.

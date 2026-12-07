@@ -1,0 +1,4 @@
+ICICI Bank credit card statement (SYNTHETIC)
+Cardholder: Meena Kulkarni
+Available credit limit: 150000
+Interest (% p.a.): 42

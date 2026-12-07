@@ -1,0 +1,4 @@
+Muthoot Finance: gold valuation slip (SYNTHETIC)
+Owner: Sunita Kulkarni
+Gold value: 160000
+Rate (% p.a.): 10.5
