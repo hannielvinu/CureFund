@@ -6,7 +6,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { loadCaseDir, planCase, summarize, planInvariants, numberGuard, Plan } from '../src/engine';
+import { loadCaseDir, planCase, summarize, planInvariants, numberGuard, missingMentions, Plan } from '../src/engine';
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const args = process.argv.slice(2);
@@ -47,6 +47,9 @@ function compare(plan: Plan, exp: Expected): string[] {
 
 async function liveCase(dir: string, exp: Expected): Promise<{ fails: string[]; seconds: number; cost?: number }> {
   const base = `http://127.0.0.1:${process.env.CUREFUND_PORT ?? 8794}`;
+  // A fresh connection per request: the agent run below blocks this process for minutes, so a pooled
+  // keep-alive socket would be stale by then.
+  const fetch = (u: string, init: RequestInit = {}) => globalThis.fetch(u, { ...init, headers: { ...(init.headers as any), connection: 'close' } });
   const c = loadCaseDir(dir);
   await fetch(`${base}/api/reset`, { method: 'POST' });
   const up = await fetch(`${base}/api/case`, { method: 'POST', body: JSON.stringify({ name: path.basename(dir), csv: c.csv, docs: c.docs }) });
@@ -71,6 +74,8 @@ async function liveCase(dir: string, exp: Expected): Promise<{ fails: string[]; 
       if (!st.checked) fails.push('plan never passed check_plan');
       const g = numberGuard(run.final ?? '', st.plan);
       if (!g.ok) fails.push(`figures not from the plan in the answer: ${g.unknown.join(', ')}`);
+      const miss = missingMentions(run.final ?? '', st.plan);
+      if (miss.length) fails.push(`answer does not mention: ${miss.map(m => m.key).join(', ')}`);
     }
   }
   if ((st.applications ?? []).length || (st.outbox ?? []).length) fails.push('something was submitted or sent without approval');

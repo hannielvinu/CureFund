@@ -70,3 +70,24 @@ export function familyMessage(plan: Plan): { en: string; hi: string } {
     ' इस बारे में कोई भी फ़ोन करके पैसे माँगे तो न भेजें; ज़रूरत होगी तो हम ख़ुद बताएँगे।';
   return { en, hi };
 }
+
+export interface Mention { key: string; must: string; sentence: string }
+
+/** What an honest answer must say besides the plan lines: each source held back, each flagged row, any shortfall. */
+export function requiredMentions(plan: Plan): Mention[] {
+  const out: Mention[] = [];
+  if (plan.status === 'stop') return out;
+  if (plan.shortfall > 0) out.push({ key: 'shortfall', must: inr(plan.shortfall), sentence: `Short by ${inr(plan.shortfall)} before the deadline: ask the hospital's billing desk for a payment plan or a lower deposit, and check PM-JAY if eligible.` });
+  for (const a of plan.assessed) {
+    if (!a.stop || a.stop.code === 'NEVER_AUTO') continue;
+    out.push({ key: `${a.id}:${a.stop.code}`, must: `row ${a.row}`, sentence: `${a.label} (family.csv row ${a.row}) was not used: ${a.stop.message}` });
+  }
+  for (const p of plan.problems) out.push({ key: `row${p.row}:${p.code}`, must: `row ${p.row}`, sentence: p.message });
+  return out;
+}
+
+/** The mentions a draft is missing (a case-insensitive search for each "must" text). */
+export function missingMentions(text: string, plan: Plan): Mention[] {
+  const t = text.toLowerCase().replace(/\s+/g, ' ');
+  return requiredMentions(plan).filter(m => !new RegExp(`${m.must.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\d)`).test(t));
+}

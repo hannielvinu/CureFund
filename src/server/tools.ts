@@ -5,7 +5,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { randomBytes } from 'node:crypto';
 import { Store, Application } from './store';
-import { RULES, deskSheet, familyMessage, numberGuard, recheck, summarize, inr } from '../engine';
+import { RULES, deskSheet, familyMessage, numberGuard, recheck, summarize, inr, requiredMentions, missingMentions } from '../engine';
 
 const RO = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
 const WRITE = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
@@ -74,7 +74,8 @@ export function buildMcp(env: ToolEnv): McpServer {
     return text({ plan_id: planId, ...summarize(plan), need: plan.need, covered_in_time: plan.coveredInTime, deadline_hours: plan.deadlineHours, horizon_days: plan.horizonDays,
       family_cost: plan.familyCost, loan_app_cost: plan.loanAppCost, saved_vs_loan_app: plan.savedVsLoanApp, warnings: plan.warnings,
       lines: plan.allocations.map(a => ({ ...a, cost_formula: `${a.amount} × ${a.ratePct}% × ${a.days}/365 = ${a.cost}` })),
-      not_used: plan.assessed.filter(a => !a.usable).map(a => ({ id: a.id, row: a.row, label: a.label, reason: a.stop?.message })) });
+      not_used: plan.assessed.filter(a => !a.usable).map(a => ({ id: a.id, row: a.row, label: a.label, reason: a.stop?.message })),
+      must_mention: requiredMentions(plan).map(m => m.sentence) });
   }));
 
   s.registerTool('check_plan', {
@@ -86,11 +87,13 @@ export function buildMcp(env: ToolEnv): McpServer {
     const c = store.activeCase();
     const r = recheck(c.csv, plan, c.docs);
     const g = numberGuard(draft_answer, plan);
-    const ok = r.ok && g.ok && r.invariantErrors.length === 0;
+    const missing = missingMentions(draft_answer, plan);
+    const ok = r.ok && g.ok && r.invariantErrors.length === 0 && missing.length === 0;
     if (ok) { store.state.plans[plan_id].checked = true; store.save(); }
     store.log('check', `Check of ${plan_id}: ${ok ? 'passed' : 'failed'}.`);
     return text({ ok, plan_matches_file: r.ok, differences: r.differences, invariant_errors: r.invariantErrors, numbers_not_from_plan: g.unknown,
-      next: ok ? 'Verified. Show the plan, then ask to submit the applications.' : 'Remove or correct the listed figures, then call check_plan again.' });
+      must_still_mention: missing.map(m => m.sentence),
+      next: ok ? 'Verified. Show the plan, then ask to submit the applications.' : 'Remove or correct the listed figures and add every must_still_mention point (keep its row number), then call check_plan again.' });
   }));
 
   s.registerTool('get_desk_sheet', {

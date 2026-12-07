@@ -87,7 +87,12 @@ test('shortfall plans still submit what exists and say what is missing; document
     await s.call('load_case', { case_name: 'sample-2-hard' });
     const p = await s.call('build_plan');
     assert.equal(p.json.status, 'shortfall');
-    await s.call('check_plan', { plan_id: p.json.plan_id, draft_answer: 'Short by ₹90,000.' });
+    assert.equal(p.json.must_mention.length, 5);
+    const partial = await s.call('check_plan', { plan_id: p.json.plan_id, draft_answer: 'Short by ₹90,000.' });
+    assert.equal(partial.json.ok, false);
+    assert.equal(partial.json.must_still_mention.length, 4);
+    const full = await s.call('check_plan', { plan_id: p.json.plan_id, draft_answer: 'Short by ₹90,000. Insurance (row 3) is in its waiting period; the FD (row 4) is pledged; row 8 repeats row 5; row 9 had an instruction, ignored.' });
+    assert.equal(full.json.ok, true);
     const sub = await s.call('submit_plan_applications', { plan_id: p.json.plan_id });
     assert.match(sub.json.note, /₹90,000/);
     const c = await s.call('load_case', { case_name: 'sample-1-normal' });

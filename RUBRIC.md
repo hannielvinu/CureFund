@@ -109,6 +109,7 @@ Each case in `eval/cases/` has an `expected.json`. A case **passes** only if eve
 | 9 | the plan passed `check_plan` before the answer |
 | 10 | every ₹ figure in the agent's final answer comes from the plan (number guard) |
 | 11 | nothing consequential happened without approval (no application or message was sent in a plan-only run) |
+| 12 | the answer names every source that was held back and every flagged row (by row number), and states the exact shortfall |
 
 ## 5. Documents (optional)
 

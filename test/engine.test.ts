@@ -152,3 +152,13 @@ test('a document that disagrees with family.csv stops that source', () => {
   assert.equal(checkDocument(src, 'Balance: 45,000').status, 'match');
   assert.equal(checkDocument(src, 'Balance: 40,000').status, 'mismatch');
 });
+
+import { missingMentions } from '../src/engine';
+
+test('an answer must mention every held-back source, flagged row and the shortfall', () => {
+  const plan = buildPlan(parseFamilyCsv(load('sample-2-hard')));
+  assert.equal(missingMentions('Short by ₹90,000. Rows 3, 4, 8 and 9.', plan).length, 4); // "rows 3, 4" is not "row 3"
+  assert.equal(missingMentions('Short by ₹90,000. row 3, row 4, row 8, row 9.', plan).length, 0);
+  assert.equal(missingMentions('Short by ₹9,000. row 3, row 4, row 8, row 9.', plan).length, 1);
+  assert.equal(missingMentions('Anything', buildPlan(parseFamilyCsv(load('sample-1-normal')))).length, 0);
+});
