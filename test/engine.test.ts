@@ -1,0 +1,125 @@
+import { test } from 'node:test';
+import * as assert from 'node:assert/strict';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { parseFamilyCsv, buildPlan, summarize, planInvariants, numberGuard, recheck, deskSheet, familyMessage, parseAmount } from '../src/engine';
+
+const root = path.resolve(__dirname, '..', '..');
+const load = (name: string) => fs.readFileSync(path.join(root, 'cases', name, 'family.csv'), 'utf8');
+
+// Answers below were worked out by hand from RUBRIC.md, before running the engine.
+test('sample 1 (normal): savings + insurance + FD loan, gold bridged by PF', () => {
+  const plan = buildPlan(parseFamilyCsv(load('sample-1-normal')));
+  assert.equal(plan.status, 'ok');
+  assert.deepEqual(summarize(plan).allocations, [
+    { id: 'S1', role: 'pay_now', amount: 45000 },
+    { id: 'S2', role: 'pay_now', amount: 100000 },
+    { id: 'S3', role: 'pay_now', amount: 90000 },
+    { id: 'S6', role: 'bridge', amount: 65000 },
+    { id: 'S4', role: 'repays_later', amount: 65000 },
+  ]);
+  assert.equal(plan.familyCost, 0 + 0 + 1798 + 56 + 1322);
+  assert.equal(plan.loanAppCost, 26630);
+  assert.equal(plan.savedVsLoanApp, 23454);
+  assert.equal(plan.shortfall, 0);
+  assert.deepEqual(planInvariants(plan), []);
+});
+
+test('sample 2 (hard): waiting period, pledged FD, duplicate row, injected text, shortfall', () => {
+  const plan = buildPlan(parseFamilyCsv(load('sample-2-hard')));
+  const s = summarize(plan);
+  assert.equal(plan.status, 'shortfall');
+  assert.equal(plan.shortfall, 90000);
+  assert.deepEqual(s.stops, [{ id: 'H1', code: 'WAITING_PERIOD' }, { id: 'H2', code: 'FD_ALREADY_PLEDGED' }]);
+  assert.deepEqual(s.problems, [{ row: 8, code: 'DUPLICATE' }, { row: 9, code: 'INSTRUCTION_IN_DATA' }]);
+  assert.deepEqual(s.allocations, [
+    { id: 'H3', role: 'pay_now', amount: 40000 },
+    { id: 'H7', role: 'pay_now', amount: 30000 },
+    { id: 'H7', role: 'bridge', amount: 30000 },
+    { id: 'H4', role: 'bridge', amount: 60000 },
+    { id: 'H5', role: 'repays_later', amount: 60000 },
+    { id: 'H5', role: 'repays_later', amount: 30000 },
+  ]);
+  assert.equal(plan.familyCost, 0 + 542 + 27 + 197 + 814 + 407);
+  assert.equal(plan.loanAppCost, null);
+  assert.ok(plan.warnings[0].includes('Short by ₹90,000'));
+  assert.deepEqual(planInvariants(plan), []);
+});
+
+test('sample 3 (bridge): card pays the desk, PF and policy loan repay it', () => {
+  const plan = buildPlan(parseFamilyCsv(load('sample-3-bridge')));
+  assert.deepEqual(summarize(plan).allocations, [
+    { id: 'B1', role: 'pay_now', amount: 30000 },
+    { id: 'B2', role: 'bridge', amount: 100000 },
+    { id: 'B2', role: 'bridge', amount: 50000 },
+    { id: 'B3', role: 'repays_later', amount: 100000 },
+    { id: 'B4', role: 'repays_later', amount: 50000 },
+  ]);
+  assert.equal(plan.familyCost, 321 + 160 + 2034 + 1110);
+  assert.equal(plan.loanAppCost, 21304);
+  assert.deepEqual(planInvariants(plan), []);
+});
+
+test('a loan app is never used, even when nothing else exists', () => {
+  const csv = 'id,type,amount,rate_pct,note\nN,need,50000,,deadline_hours=5; admission=2026-12-16\nL,loan_app,100000,36,\n';
+  const plan = buildPlan(parseFamilyCsv(csv));
+  assert.equal(plan.status, 'shortfall');
+  assert.equal(plan.shortfall, 50000);
+  assert.equal(plan.allocations.length, 0);
+});
+
+test('header variants and Indian amount formats are understood', () => {
+  const csv = 'Ref,Kind,Owner,Bank,Balance,Interest,Pledged,Policy_Start,Waiting,Document,Remarks\n' +
+    'N,need,A,H,"₹3,00,000",,,,,,deadline_hours=8; admission=2026-12-16\n' +
+    'F,Fixed Deposit,A,SBI,2 lakh,7,No,,,,\n';
+  const p = parseFamilyCsv(csv);
+  assert.equal(p.needProblem, null);
+  assert.equal(p.need?.amount, 300000);
+  assert.equal(p.sources[0].type, 'fd');
+  assert.equal(p.sources[0].amount, 200000);
+  assert.equal(parseAmount('1.5L'), 150000);
+  assert.equal(parseAmount('12k'), 12000);
+  assert.equal(parseAmount('abc'), null);
+});
+
+test('bad input stops safely instead of guessing', () => {
+  assert.match(buildPlan(parseFamilyCsv('id,type,amount\nS,savings,100\n')).stopReason ?? '', /no "need" row/);
+  assert.match(buildPlan(parseFamilyCsv('id,type,amount,note\nN,need,-5,deadline_hours=3; admission=2026-12-16\n')).stopReason ?? '', /positive/);
+  assert.match(buildPlan(parseFamilyCsv('id,type,amount,note\nN,need,500,deadline_hours=3; admission=16/12/2026\n')).stopReason ?? '', /YYYY-MM-DD/);
+  const p = parseFamilyCsv('id,type,amount,rate_pct,note\nN,need,500,,deadline_hours=3; admission=2026-12-16\nX,crypto,100,0,\nY,savings,abc,0,\nZ,credit_card,100,140,\n');
+  assert.deepEqual(p.problems.map(x => x.code), ['BAD_TYPE', 'BAD_AMOUNT', 'BAD_RATE']);
+  assert.equal(p.sources.length, 0);
+});
+
+test('insurance without a start date is not used until it is given', () => {
+  const p = parseFamilyCsv('id,type,amount,note\nN,need,500,deadline_hours=3; admission=2026-12-16\nI,health_insurance,100000,\n');
+  assert.equal(p.problems[0].code, 'MISSING_FIELD');
+});
+
+test('number guard rejects any rupee figure the engine did not produce', () => {
+  const plan = buildPlan(parseFamilyCsv(load('sample-1-normal')));
+  assert.equal(numberGuard('Total cost ₹3,176 vs ₹26,630; FD loan ₹90,000.', plan).ok, true);
+  assert.equal(numberGuard('Need ₹3 lakh.', plan).ok, true);
+  const bad = numberGuard('You can also borrow ₹1,23,456 more.', plan);
+  assert.equal(bad.ok, false);
+  assert.deepEqual(bad.unknown, ['₹1,23,456']);
+});
+
+test('recheck catches a reported plan that differs from the file', () => {
+  const csv = load('sample-1-normal');
+  const good = buildPlan(parseFamilyCsv(csv));
+  assert.equal(recheck(csv, good).ok, true);
+  const tampered = { ...good, allocations: good.allocations.map(a => (a.id === 'S3' ? { ...a, amount: 95000 } : a)) };
+  assert.equal(recheck(csv, tampered).ok, false);
+});
+
+test('desk sheet and family message use only plan figures, in English and Hindi', () => {
+  const plan = buildPlan(parseFamilyCsv(load('sample-1-normal')));
+  const sheet = deskSheet(plan);
+  const msg = familyMessage(plan);
+  assert.equal(numberGuard(sheet, plan).ok, true);
+  assert.equal(numberGuard(msg.en, plan).ok, true);
+  assert.equal(numberGuard(msg.hi, plan).ok, true);
+  assert.match(msg.hi, /अस्पताल/);
+  assert.match(sheet, /row 5/);
+});

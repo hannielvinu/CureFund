@@ -1,0 +1,9 @@
+id,type,holder,institution,amount,rate_pct,lien,cover_start,waiting_days,doc_ref,note
+N1,need,Ramesh Kulkarni,City Care Hospital Pune,300000,,,,,,deadline_hours=10; horizon_days=90; admission=2026-12-16; patient=Ramesh Kulkarni
+S1,savings,Meena Kulkarni,State Bank of India,45000,0,,,,docs/sbi_passbook.txt,
+S2,health_insurance,Ramesh Kulkarni,Star Health,100000,0,,2023-04-01,30,docs/policy_schedule.txt,
+S3,fd,Ramesh Kulkarni,HDFC Bank,100000,7.1,no,,,docs/fd_receipt.txt,
+S4,pf,Meena Kulkarni,EPFO,120000,8.25,,,,docs/pf_passbook.txt,
+S5,credit_card,Meena Kulkarni,ICICI Bank,150000,42,,,,docs/card_statement.txt,
+S6,gold,Sunita Kulkarni,Muthoot Finance,160000,10.5,,,,docs/gold_valuation.txt,
+S7,loan_app,Meena Kulkarni,QuickCash app,300000,36,,,,,

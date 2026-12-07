@@ -1,0 +1,7 @@
+id,type,holder,institution,amount,rate_pct,lien,cover_start,waiting_days,doc_ref,note
+N1,need,Arjun Nair,Amrita Hospital Kochi,180000,,,,,,deadline_hours=4; horizon_days=90; admission=2026-12-16; patient=Arjun Nair
+B1,savings,Lakshmi Nair,Federal Bank,30000,0,,,,,
+B2,credit_card,Lakshmi Nair,SBI Card,200000,39,,,,,
+B3,pf,Lakshmi Nair,EPFO,100000,8.25,,,,,
+B4,policy_loan,Arjun Nair,LIC,80000,9,,,,,
+B5,loan_app,Lakshmi Nair,FastRupee app,180000,48,,,,,
