@@ -185,3 +185,19 @@ test('the Skill and the rubric print the same rules table as the engine', () => 
     }
   }
 });
+
+test('spreadsheet headers and everyday type names are understood', () => {
+  const body = '\r\nN1,need,Ravi,City Hospital,"2,00,000",,deadline_hours=8; admission=2026-12-16\r\nS1,Bank Account,Ravi,SBI,"₹50,000",0,\r\nS2,Gold jewellery,Ravi,Muthoot,2 lakh,11,\r\nS3,Credit Card,Ravi,HDFC,1.5L,40,\r\n';
+  const headers = [
+    'id,type,holder,institution,amount,rate_pct,note',
+    '﻿ID,Source Type,Account Holder,Bank Name,Amount (₹),Interest Rate %,Remarks',
+    ' Id , Type , Holder , Institution , Amount (Rs) , Rate (%) , Notes ',
+  ];
+  const costs = headers.map(h => buildPlan(parseFamilyCsv(h + body)));
+  for (const p of costs) { assert.equal(p.status, 'ok'); assert.equal(p.familyCost, costs[0].familyCost); }
+  const types = (t: string) => parseFamilyCsv(`id,type,amount,rate_pct,note\nN,need,500,,deadline_hours=3; admission=2026-12-16\nS,${t},100,5,\n`);
+  assert.equal(types('LIC policy').sources[0].type, 'policy_loan');
+  assert.equal(types('instant loan app').sources[0].type, 'loan_app');
+  assert.equal(types('Fixed Deposit').sources[0].type, 'fd');
+  assert.deepEqual(types('PPF').problems.map(x => x.code), ['BAD_TYPE']);
+});
