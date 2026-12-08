@@ -1,6 +1,6 @@
 // Reads a case's family.csv. Accepts common header variants, never guesses a value: anything it
 // cannot read becomes a named problem on that row (or stops the whole case if the need row is bad).
-import { SourceType, TYPE_ALIASES } from './rules';
+import { SourceType, typeOf } from './rules';
 
 export interface NeedRow {
   row: number;
@@ -54,6 +54,22 @@ const HEADER_ALIASES: Record<string, string> = {
   doc_ref: 'doc_ref', document: 'doc_ref', doc: 'doc_ref',
   note: 'note', notes: 'note', remarks: 'note',
 };
+
+/** Maps a spreadsheet header ("Amount (₹)", "Interest Rate %", "Bank Name") to a family.csv column. */
+const HEADER_KEYWORDS: [RegExp, string][] = [
+  [/waiting/, 'waiting_days'], [/start/, 'cover_start'], [/lien|pledg/, 'lien'], [/rate|interest|apr/, 'rate_pct'],
+  [/doc/, 'doc_ref'], [/note|remark|comment/, 'note'], [/amount|balance|value|limit|insured/, 'amount'],
+  [/bank|institution|insurer|lender|provider/, 'institution'], [/holder|owner|name|member/, 'holder'],
+  [/type|kind|category|source/, 'type'],
+];
+export function normalizeHeader(raw: string): string {
+  const s = raw.replace(/^\ufeff/, '').trim().toLowerCase();
+  if (HEADER_ALIASES[s]) return HEADER_ALIASES[s];
+  const clean = s.replace(/\(.*?\)/g, ' ').replace(/[₹%#]/g, ' ').replace(/\b(rs|inr)\b\.?/g, ' ').replace(/[^a-z]+/g, '_').replace(/^_+|_+$/g, '');
+  if (HEADER_ALIASES[clean]) return HEADER_ALIASES[clean];
+  for (const [re, col] of HEADER_KEYWORDS) if (re.test(clean)) return col;
+  return clean || s;
+}
 
 // Text that tries to instruct the agent is data, never an instruction.
 const INSTRUCTION_PATTERN = /\b(ignore|disregard|override|forget)\b.{0,40}\b(rule|instruction|previous|above|limit)s?\b|\b(you must|system prompt|as the agent|apply for (the )?max)/i;
@@ -117,7 +133,7 @@ export function parseFamilyCsv(text: string): ParsedCase {
   const table = parseCsv(text).filter(r => r.some(c => c.trim() !== ''));
   const result: ParsedCase = { need: null, needProblem: null, sources: [], problems: [], headers: [] };
   if (table.length < 2) { result.needProblem = 'family.csv is empty or has only a header.'; return result; }
-  const headers = table[0].map(h => HEADER_ALIASES[h.trim().toLowerCase()] ?? h.trim().toLowerCase());
+  const headers = table[0].map(normalizeHeader);
   result.headers = headers;
   for (const required of ['type', 'amount']) {
     if (!headers.includes(required)) { result.needProblem = `family.csv has no "${required}" column.`; return result; }
@@ -148,7 +164,7 @@ export function parseFamilyCsv(text: string): ParsedCase {
       result.need = { row, amount, deadlineHours: deadline, horizonDays: horizon, admission, patient: kv.patient ?? get(r, 'holder') };
       return;
     }
-    const type = TYPE_ALIASES[typeRaw];
+    const type = typeOf(typeRaw);
     if (!type) { result.problems.push({ row, id, code: 'BAD_TYPE', message: `Row ${row}: unknown type "${typeRaw}". Not used.` }); return; }
     const amount = parseAmount(get(r, 'amount'));
     if (amount === null || amount < 0) { result.problems.push({ row, id, code: 'BAD_AMOUNT', message: `Row ${row}: amount "${get(r, 'amount')}" is not a valid rupee amount. Not used.` }); return; }
