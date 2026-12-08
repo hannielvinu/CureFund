@@ -3,6 +3,6 @@ N,need,Patient,Hospital,50000,,,,,,deadline_hours=5; horizon_days=90; admission=
 X,crypto,Asha,Bank,100000,0,,,,,
 Y,savings,Asha,Bank,abc,0,,,,,
 Z,credit_card,Asha,Bank,50000,140,,,,,
-D,health_insurance,Asha,Bank,100000,0,,16/11/2026,30,,
+D,health_insurance,Asha,Bank,100000,0,,31/11/2026,30,,
 M,health_insurance,Asha,Bank,100000,0,,,,,
 S,savings,Asha,Bank,20000,0,,,,,

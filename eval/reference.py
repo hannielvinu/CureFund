@@ -43,6 +43,23 @@ def is_date(s):
         return False
 
 
+def iso(s):
+    """RUBRIC section 1: YYYY-MM-DD, or the day-first 16/12/2026, 16-12-2026, 16.12.2026."""
+    s = (s or '').strip()
+    if is_date(s):
+        return s
+    m = re.fullmatch(r'(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})', s)
+    if not m:
+        return ''
+    d = f'{m[3]}-{int(m[2]):02d}-{int(m[1]):02d}'
+    return d if is_date(d) else ''
+
+
+def parse_hours(s):
+    m = re.fullmatch(r'\s*(\d+(?:\.\d+)?)\s*(h|hr|hrs|hour|hours)?\s*', s or '', re.I)
+    return float(m[1]) if m else None
+
+
 def rnd(x):
     # Nearest rupee, halves away from zero (the same as JavaScript's Math.round for positive numbers).
     return int(math.floor(x + 0.5))
@@ -98,9 +115,9 @@ def solve(csv_text, docs):
         if t == 'need':
             kv = dict((a.strip().lower(), b.strip()) for a, b in (p.split('=', 1) for p in note.split(';') if '=' in p))
             amt = money(col(r, 'amount'))
-            if amt is None or amt <= 0 or not kv.get('deadline_hours') or not is_date(kv.get('admission', '')):
+            if amt is None or amt <= 0 or parse_hours(kv.get("deadline_hours")) is None or not iso(kv.get('admission', '')):
                 return {'status': 'stop', 'allocations': [], 'shortfall': 0, 'familyCost': 0, 'stops': [], 'problems': problems}
-            need = {'amount': amt, 'deadline': float(kv['deadline_hours']), 'horizon': float(kv.get('horizon_days', 90)), 'admission': kv['admission']}
+            need = {'amount': amt, 'deadline': parse_hours(kv['deadline_hours']), 'horizon': float(kv.get('horizon_days', 90)), 'admission': iso(kv['admission'])}
             continue
         if t not in RULES:
             problems.append({'row': n, 'code': 'BAD_TYPE'}); continue
@@ -114,8 +131,9 @@ def solve(csv_text, docs):
             rate = -1
         if not 0 <= rate <= 100:
             problems.append({'row': n, 'code': 'BAD_RATE'}); continue
-        cs = col(r, 'cover_start')
-        if cs and not is_date(cs):
+        cs_raw = col(r, 'cover_start')
+        cs = iso(cs_raw)
+        if cs_raw and not cs:
             problems.append({'row': n, 'code': 'BAD_DATE'}); continue
         wd = col(r, 'waiting_days')
         if t == 'health_insurance' and not cs:
