@@ -1,0 +1,30 @@
+{
+  "name": "curefund-web",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p . && vite build"
+  },
+  "dependencies": {
+    "@assistant-ui/core": "0.2.22",
+    "@assistant-ui/react": "0.14.27",
+    "@truefoundry/trueforge-ui": "0.188.0",
+    "react": "19.2.0",
+    "react-dom": "19.2.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.17",
+    "@types/react": "19.2.2",
+    "@types/react-dom": "19.2.2",
+    "@vitejs/plugin-react": "5.1.0",
+    "tailwindcss": "^4.1.17",
+    "typescript": "5.9.3",
+    "vite": "7.2.2"
+  },
+  "overrides": {
+    "@assistant-ui/tap": "0.9.5",
+    "@assistant-ui/store": "0.2.21"
+  }
+}
