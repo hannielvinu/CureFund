@@ -65,3 +65,19 @@ flowchart LR
 6. **Watch the money arrive.** `track_payouts` creates an hourly TrueForge schedule that checks each payout and stops by itself once everything is credited.
 
 No model ever does arithmetic. The model talks, delegates and explains; the engine computes; the checker proves.
+
+## TrueForge, feature by feature
+
+Each feature does real work in Curefund and can be seen in the TrueForge session (http://127.0.0.1:8790).
+
+| TrueForge feature | Its job in Curefund | Where to see it |
+|---|---|---|
+| Sessions and streaming | Every conversation is a TrueForge session; the web app embeds it with `@truefoundry/trueforge-ui` (SingleAgent mode) | Left pane of the app; Sessions in TrueForge |
+| MCP server (remote) | 10 tools on `http://127.0.0.1:8794/mcp`: `load_case`, `read_document`, `assess_source`, `build_plan`, `check_plan`, `get_desk_sheet`, `payout_status`, `submit_plan_applications`, `send_family_message`, `track_payouts` | Agent steps in the chat |
+| Tool approval | `require_approval_for_tools` on the three tools that act: submit, message, track | "Approve once" in the chat; the app shows what is being approved |
+| Dynamic subagents | One subagent per money source, in parallel (7 for sample 1) | Subagent threads in the session |
+| Deferred tools | Tools are discovered with `list_tools` / `call_tool` instead of all being sent up front | Agent steps |
+| Schedules | `track_payouts` creates an hourly schedule (Asia/Kolkata) that runs the agent to check payouts; it pauses itself when all money is credited | Schedules in TrueForge |
+| Generative UI | Enabled for the plan card | The plan table in the chat |
+| Context compaction | On at 60k input tokens, for long cases | Agent config |
+| Skill | `skills/curefund-money-rules/SKILL.md` holds the rules with sources; tested to match the engine | The repo; loading it into TrueForge needs a sandbox (Daytona, or a local sandbox on macOS/Linux) |
