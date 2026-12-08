@@ -20,7 +20,7 @@ Curefund reads one file, `family.csv`, and optional documents next to it. Use it
 
 Size: one header row and at most **50 rows** (one per money source, plus the need row). A larger file stops with a clear message.
 
-Header names are flexible: `balance`, `value`, `bank`, `interest`, `pledged`, `remarks` and similar are understood.
+Header names are flexible: spreadsheet headers such as `Amount (₹)`, `Interest Rate %`, `Bank Name`, `Account Holder`, `Remarks` or `Policy Start` are understood. Types can be written in everyday words too: `Bank Account`, `Fixed Deposit`, `LIC policy`, `EPF`, `Mediclaim`, `instant loan app`. A type Curefund has no rule for (for example PPF or crypto) is flagged by row and not used.
 
 ## The need row
 
