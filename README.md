@@ -81,3 +81,17 @@ Each feature does real work in Curefund and can be seen in the TrueForge session
 | Generative UI | Enabled for the plan card | The plan table in the chat |
 | Context compaction | On at 60k input tokens, for long cases | Agent config |
 | Skill | `skills/curefund-money-rules/SKILL.md` holds the rules with sources; tested to match the engine | The repo; loading it into TrueForge needs a sandbox (Daytona, or a local sandbox on macOS/Linux) |
+
+## Results
+
+Measured on 8 Dec 2026. Commands to reproduce are next to each line.
+
+| What | Result | Reproduce |
+|---|---|---|
+| Engine on all cases (3 samples + 18 edge cases + 24 random families) | **45 / 45** match the answers of an independent Python implementation written from RUBRIC.md alone | `npm run score` |
+| Unit and server tests | **19 / 19** | `npm test` |
+| Live agent in TrueForge, plan only (hard sample, document mismatch, injected instruction) | **3 / 3** correct plans, checked, every figure traced, held-back sources named, nothing sent | `npm run score -- --live --only sample-2-hard,e06-doc-amount-mismatch,e09-instruction-in-data` |
+| Full flow in the web app (sample 1): plan → 3 approvals → 5 applications, Hindi + English message, payout schedule | works end to end | see [Demo](#demo) |
+| One plan turn, sample 1 (7 parallel subagents) | 128 s and about 77k input / 2.7k output tokens on a free-tier Gemini Flash-Lite; one `check_plan` call | `npm run ask -- --case sample-1-normal "Please help"` |
+
+The free tier adds waiting (rate limits and "high demand" retries); a paid key or the TrueFoundry gateway is much faster.
