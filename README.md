@@ -11,7 +11,7 @@ A TrueForge finance agent. It reads one file of what a family has (savings, heal
 | Try a case in 60 seconds | [Run it](#run-it) → open http://127.0.0.1:8794 → pick "Ramesh, heart attack" → type "Please help" |
 | Make your own case | [INPUT_CARD.md](INPUT_CARD.md): one `family.csv`, three samples |
 | How a case is judged | [RUBRIC.md](RUBRIC.md): every rule, a worked example, what counts as correct |
-| Score it | `npm run score` (engine, 45 cases) · `npm run score -- --live` (the agent in TrueForge) |
+| Score it | `npm run score` (engine, 46 cases) · `npm run score -- --live` (the agent in TrueForge) |
 | The TrueForge agent | [agent/curefund.agent.json](agent/curefund.agent.json) · Skill: [skills/curefund-money-rules](skills/curefund-money-rules/SKILL.md) |
 
 All people, banks and amounts in this repo are synthetic. Banks, insurer, EPFO and the message outbox are simulated; no real money moves.
@@ -38,8 +38,8 @@ Other ways in:
 
 ```bash
 npm run ask -- --case sample-2-hard "Please make the plan."   # a TrueForge session from the terminal
-npm test                                                       # 19 unit and server tests
-npm run score                                                  # the engine on all 45 cases
+npm test                                                       # 20 unit and server tests
+npm run score                                                  # the engine on all 46 cases
 npm run score -- --live --limit 5                              # the agent in TrueForge, plan only
 ```
 
@@ -88,8 +88,8 @@ Measured on 8 Dec 2026. Commands to reproduce are next to each line.
 
 | What | Result | Reproduce |
 |---|---|---|
-| Engine on all cases (3 samples + 18 edge cases + 24 random families) | **45 / 45** match the answers of an independent Python implementation written from RUBRIC.md alone | `npm run score` |
-| Unit and server tests | **19 / 19** | `npm test` |
+| Engine on all cases (3 samples + 19 edge cases + 24 random families) | **46 / 46** match the answers of an independent Python implementation written from RUBRIC.md alone | `npm run score` |
+| Unit and server tests | **20 / 20** | `npm test` |
 | Live agent in TrueForge, plan only (hard sample, document mismatch, injected instruction) | **3 / 3** correct plans, checked, every figure traced, held-back sources named, nothing sent | `npm run score -- --live --only sample-2-hard,e06-doc-amount-mismatch,e09-instruction-in-data` |
 | Full flow in the web app (sample 1): plan → 3 approvals → 5 applications, Hindi + English message, payout schedule | works end to end | see [Demo](#demo) |
 | One plan turn, sample 1 (7 parallel subagents) | 128 s and about 77k input / 2.7k output tokens on a free-tier Gemini Flash-Lite; one `check_plan` call | `npm run ask -- --case sample-1-normal "Please help"` |
@@ -111,7 +111,7 @@ The free tier adds waiting (rate limits and "high demand" retries); a paid key o
 | Public repo, tag `finale` | this repo |
 | README with ≤ 10 setup commands, `.env.example` | [Run it](#run-it) (6 commands), [.env.example](.env.example) |
 | Input card + 3 samples | [INPUT_CARD.md](INPUT_CARD.md), [cases/](cases) |
-| ≥ 10 test cases, one command prints the score | 45 cases in [cases/](cases) and [eval/cases/](eval/cases); `npm run score` |
+| ≥ 10 test cases, one command prints the score | 46 cases in [cases/](cases) and [eval/cases/](eval/cases); `npm run score` |
 | Test-case rubric | [RUBRIC.md](RUBRIC.md) |
 | One-page brief, ≤ 6 slides | [docs/brief.pdf](docs/brief.pdf), [docs/slides.pdf](docs/slides.pdf) |
 
