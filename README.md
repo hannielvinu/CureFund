@@ -16,6 +16,12 @@ A TrueForge finance agent. It reads one file of what a family has (savings, heal
 
 All people, banks and amounts in this repo are synthetic. Banks, insurer, EPFO and the message outbox are simulated; no real money moves.
 
+## Demo
+
+[![Curefund's verified plan for sample 1: ₹3,00,000 reaches the hospital in time for ₹3,176](docs/src/img/reveal.png)](docs/demo.mp4)
+
+**[Watch the 2-minute demo (docs/demo.mp4)](docs/demo.mp4)**: a real run of sample 1 in the web app on 8 Dec 2026. Seven TrueForge sub-agents check the sources in parallel, `check_plan` verifies the plan, and the family approves three actions with "Approve once" (5 applications, a message in English and Hindi, an hourly payout schedule). Waiting time is sped up and labelled on screen; the narration is synthetic (Kokoro TTS).
+
 ## Run it
 
 Needs Node.js 22.14+ and a model key for any OpenAI-compatible endpoint (TrueFoundry AI Gateway, Groq, OpenAI, Gemini, NVIDIA…).
