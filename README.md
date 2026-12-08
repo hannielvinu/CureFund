@@ -96,12 +96,12 @@ Measured on 8 Dec 2026. Commands to reproduce are next to each line.
 |---|---|---|
 | Engine on all cases (3 samples + 19 edge cases + 24 random families) | **46 / 46** match the answers of an independent Python implementation written from RUBRIC.md alone | `npm run score` |
 | Unit and server tests | **23 / 23** | `npm test` |
-| Live agent in TrueForge, plan only (hard sample, document mismatch, injected instruction) | **3 / 3** correct plans, checked, every figure traced, held-back sources named, nothing sent | `npm run score -- --live --only sample-2-hard,e06-doc-amount-mismatch,e09-instruction-in-data` |
-| Live agent on an unseen spreadsheet export (Excel headers, `16/12/2026` dates, `8h` deadline, pledged FD, duplicate row): [test/fixtures/spreadsheet-export.csv](test/fixtures/spreadsheet-export.csv) | correct plan line for line (₹2,595 vs ₹27,616), 7 sub-agents, checked, 138 s | upload it in the app, type "Please help" |
+| **Live agent in TrueForge on every case**, plan only, Claude Haiku 5.5 via the TrueFoundry AI Gateway | **46 / 46** correct plans, checked, every figure traced, held-back sources named, nothing sent. 737 s in total (about 16 s a case), **$0.30 for all 46** as billed by the gateway | `npm run score -- --live` |
+| Live agent on an unseen spreadsheet export (Excel headers, `16/12/2026` dates, `8h` deadline, pledged FD, duplicate row): [test/fixtures/spreadsheet-export.csv](test/fixtures/spreadsheet-export.csv) | correct plan line for line (₹2,595 vs ₹27,616), 6 parallel sub-agents (the duplicate row gets none), checked, 23 s, $0.011 | upload it in the app, type "Please help" |
 | Full flow in the web app (sample 1): plan → 3 approvals → 5 applications, Hindi + English message, payout schedule | works end to end | see [Demo](#demo) |
-| One plan turn, sample 1 (7 parallel subagents) | 128 s and about 77k input / 2.7k output tokens on a free-tier Gemini Flash-Lite; one `check_plan` call | `npm run ask -- --case sample-1-normal "Please help"` |
+| One plan turn, sample 1 (7 parallel subagents) | 20 s, **$0.011**, one `check_plan` call (Haiku 5.5 on the gateway). The same turn took 128 s on free-tier Gemini Flash-Lite | `npm run ask -- --case sample-1-normal "Please help"` |
 
-The free tier adds waiting (rate limits and "high demand" retries); a paid key or the TrueFoundry gateway is much faster.
+At $0.0066 a case on average, the team's $50 of credits covers about 7,500 plans. The relay prints the gateway's price of every call (`USE_RELAY=1`). The demo video was recorded earlier on Gemini Flash-Lite, so its waiting parts are slower than a run on the gateway.
 
 ## Meeting the brief
 
