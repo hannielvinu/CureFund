@@ -211,3 +211,18 @@ test('Indian day-first dates, "10h" deadlines and "/-" amounts are understood', 
   assert.equal(ins.status, 'ok');
   assert.equal(ins.allocations.find(a => a.id === 'H')?.amount, 49100);
 });
+
+test('a spreadsheet export (Excel headers, CRLF, day-first dates) gets the hand-worked plan', () => {
+  const csv = fs.readFileSync(path.join(root, 'test', 'fixtures', 'spreadsheet-export.csv'), 'utf8');
+  const p = buildPlan(parseFamilyCsv(csv));
+  assert.equal(p.status, 'ok');
+  assert.equal(p.need, 420000);
+  assert.equal(p.familyCost, 2595);
+  assert.equal(p.loanAppCost, 27616);
+  assert.deepEqual(p.allocations.map(a => [a.id, a.role, a.amount, a.cost]), [
+    ['A1', 'pay_now', 60000, 0], ['A2', 'pay_now', 200000, 0], ['A4', 'pay_now', 50000, 945], ['A4', 'bridge', 85000, 80],
+    ['A6', 'bridge', 25000, 78], ['A5', 'repays_later', 25000, 339], ['A5', 'repays_later', 85000, 1153],
+  ]);
+  assert.equal(p.assessed.find(a => a.id === 'A3')?.stop?.code, 'FD_ALREADY_PLEDGED');
+  assert.deepEqual(p.problems.map(x => [x.row, x.code]), [[9, 'DUPLICATE']]);
+});
