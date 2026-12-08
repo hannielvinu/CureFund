@@ -16,6 +16,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: npm ci
+      - name: Deliverables present, no secrets committed
+        run: node scripts/check-deliverables.mjs
       - name: Unit and server tests
         run: npm test
       - name: Expected answers come from the independent Python reference
