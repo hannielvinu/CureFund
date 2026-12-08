@@ -45,6 +45,7 @@ HAND = {
     'e17-two-late-sources-split': ([need(200000, 2), row('C', 'credit_card', 120000, 42), row('G', 'gold', 100000, 12), row('S', 'savings', 20000, 0),
                                     row('P', 'pf', 90000, 8.25), row('L', 'policy_loan', 100000, 9.5)], {}),
     'e18-long-deadline-pf-in-time': ([need(150000, 80), row('P', 'pf', 100000, 8.25), row('C', 'credit_card', 100000, 40), row('G', 'gold', 70001, 11)], {}),
+    'e19-too-many-rows': ([need(100000, 5)] + [row(f'S{i}', 'savings', 1000, 0) for i in range(1, 51)], {}),
 }
 
 TYPES = ['savings', 'health_insurance', 'fd', 'gold', 'credit_card', 'policy_loan', 'pf', 'loan_app']

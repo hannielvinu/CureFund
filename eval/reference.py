@@ -85,6 +85,8 @@ def doc_ok(src, text):
 
 def solve(csv_text, docs):
     rows = [r for r in csv.reader(io.StringIO(csv_text.lstrip('﻿'))) if any(c.strip() for c in r)]
+    if len(rows) - 1 > 50:  # RUBRIC section 1: at most 50 rows after the header
+        return {'status': 'stop', 'allocations': [], 'shortfall': 0, 'familyCost': 0, 'stops': [], 'problems': []}
     head = [h.strip().lower() for h in rows[0]]
     col = lambda r, k: (r[head.index(k)].strip() if k in head and head.index(k) < len(r) else '')
     need, problems, sources, seen = None, [], [], {}
