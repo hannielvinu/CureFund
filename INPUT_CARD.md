@@ -28,8 +28,8 @@ Header names are flexible: spreadsheet headers such as `Amount (₹)`, `Interest
 N1,need,Ramesh Kulkarni,City Care Hospital Pune,300000,,,,,,deadline_hours=10; horizon_days=90; admission=2026-12-16; patient=Ramesh Kulkarni
 ```
 
-- `deadline_hours`: hours until the hospital needs the money (required)
-- `admission`: admission date, YYYY-MM-DD (required; used for insurance waiting periods)
+- `deadline_hours`: hours until the hospital needs the money, e.g. `10` or `10h` (required)
+- `admission`: admission date, `2026-12-16` or day-first `16/12/2026` (required; used for insurance waiting periods). Dates in `cover_start` work the same way.
 - `horizon_days`: how long the family will take to repay, default 90
 
 ## Documents (optional)

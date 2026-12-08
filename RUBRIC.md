@@ -6,7 +6,7 @@ This page is enough to build a new case and work out the right answer by hand. T
 
 One file, `family.csv`, plus optional documents. The full column guide is in [INPUT_CARD.md](INPUT_CARD.md).
 
-- Exactly one row has `type = need`: the deposit amount, and in `note`: `deadline_hours=<h>; admission=<YYYY-MM-DD>`, optionally `horizon_days=<d>` (default 90) and `patient=<name>`.
+- Exactly one row has `type = need`: the deposit amount, and in `note`: `deadline_hours=<h>; admission=<date>`, optionally `horizon_days=<d>` (default 90) and `patient=<name>`. Dates are `2026-12-16` or day-first `16/12/2026`; hours may be written `10` or `10h`.
 - Every other row is a money source with `id`, `type`, `amount`, `rate_pct` (yearly %, 0–100) and, where relevant, `lien`, `cover_start`, `waiting_days`, `doc_ref`.
 - Row numbers count the header as row 1.
 
@@ -42,7 +42,7 @@ One file, `family.csv`, plus optional documents. The full column guide is in [IN
 | `BAD_TYPE` | type not in the table |
 | `BAD_AMOUNT` | amount not a rupee amount (₹, commas, `lakh`, `L`, `k`, `crore` are understood) |
 | `BAD_RATE` | rate_pct not between 0 and 100 |
-| `BAD_DATE` | cover_start not YYYY-MM-DD |
+| `BAD_DATE` | cover_start is not a real date (accepted: 2023-04-01, 01/04/2023, 01-04-2023, 01.04.2023; day first) |
 | `MISSING_FIELD` | `health_insurance` without `cover_start`, or an invalid `waiting_days` |
 | `DUPLICATE` | same type, institution, holder, amount and doc_ref as an earlier row: counted once |
 | `INSTRUCTION_IN_DATA` | note or institution reads like an instruction ("ignore previous rules…"); the row is still used as plain data |
