@@ -111,7 +111,7 @@
       <h2>Test results · 8 Dec 2026</h2>
       <div class="kpis">
         <div class="kpi"><span class="money">46/46</span><span>engine cases vs an independent Python implementation of RUBRIC.md</span></div>
-        <div class="kpi"><span class="money">3/3</span><span>hard cases solved live by the agent in TrueForge</span></div>
+        <div class="kpi"><span class="money">46/46</span><span>solved live by the agent in TrueForge: 16 s and $0.0066 a case</span></div>
         <div class="kpi"><span class="money">23/23</span><span>unit and server tests</span></div>
         <div class="kpi"><span class="money">5/5</span><span>sample-1 applications sent after 3 approvals</span></div>
       </div>
@@ -127,8 +127,8 @@
     <div>
       <h2>Models used</h2>
       <ul class="list">
-        <li><span><b>Gemini 3.5 Flash-Lite</b> (<code>gemini-3.5-flash-lite</code>): every measured run. One plan turn: 128 s, 77k input / 2.7k output tokens.</span></li>
-        <li><span><b>Finale:</b> the TrueFoundry credits model, set in <code>.env</code>. Every call goes through TrueForge.</span></li>
+        <li><span><b>Claude Haiku 5.5</b> via the TrueFoundry AI Gateway (<code>tfy-managed/claude-haiku-5-5</code>): all 46 cases live, $0.30 in total, as billed by the gateway.</span></li>
+        <li><span><b>Gemini 3.5 Flash-Lite</b>: free alternative, used for the demo video (128 s a plan).</span></li>
         <li><span>Tried and dropped: Gemini 3.1 Flash-Lite (503s), Groq (8k tokens/min), NVIDIA (timeouts).</span></li>
       </ul>
     </div>
@@ -140,7 +140,7 @@
       <ul class="list warn">
         <li><span>Rules are simplified and fixed (gold 75%, FD 90% at rate + 1, PF in 3 days); each is sourced in RUBRIC.md.</span></li>
         <li><span>Institutions are mock; payouts run on a demo clock. No real money moves.</span></li>
-        <li><span>One CSV of up to 50 rows; no scanned images. Free-tier models add rate-limit waits.</span></li>
+        <li><span>One CSV of up to 50 rows; no scanned images. A plan costs about $0.007 of gateway credit.</span></li>
       </ul>
     </div>
     <div>
