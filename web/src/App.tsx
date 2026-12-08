@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { TrueForgeUI } from '@truefoundry/trueforge-ui';
 import { Markdown } from './markdown';
+import { Icon, RaceTimeline, Stepper, TrustIcon } from './visuals';
 
 // ---- Types: what the Curefund server's /api/state returns -----------------------------------------
 type Role = 'pay_now' | 'bridge' | 'repays_later';
@@ -73,6 +74,13 @@ export default function App() {
       {offline && <div className="card mb-4 border-[var(--red)] p-4 text-[var(--red)]">The Curefund server is not reachable. Start it with <code>npm start</code>.</div>}
       <CaseCard state={state} onLoad={loadCase} />
       {state?.parsed?.need && (
+        <Stepper s={{
+          read: true, total: state.parsed.sources.length, checking: state.assessedIds.length,
+          planned: !!plan, verified: !!plan && state.checked, waiting: !!state.pendingApproval,
+          sent: state.applications.length > 0, allCredited: state.applications.length > 0 && state.applications.every(a => a.status === 'credited'),
+        }} />
+      )}
+      {state?.parsed?.need && (
         <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(380px,5fr)_7fr]">
           <section aria-label="Curefund agent" className="card self-start overflow-hidden lg:sticky lg:top-4">
             <div className="flex items-center justify-between border-b border-[var(--line)] px-4 py-3">
@@ -81,6 +89,9 @@ export default function App() {
                 <p className="m-0 text-[13px] text-[var(--muted)]">A live TrueForge session. Nothing is sent without your approval.</p>
               </div>
               <span className="chip chip-teal">TrueForge</span>
+            </div>
+            <div className="flex items-center gap-2 border-b border-[var(--line)] bg-[var(--bg)] px-4 py-2 text-[13px] text-[var(--muted)]">
+              <span>To start, type</span><code className="chip chip-teal" style={{ fontFamily: 'Inter' }}>Please help</code><span>and press Enter.</span>
             </div>
             <div className="chat-frame" key={chatKey}>
               <Chat agentName={state.agentName || 'curefund'} />
@@ -124,7 +135,12 @@ function Header() {
           <div className="text-[14px] text-[var(--muted)]">The cheapest money for a hospital emergency, found in minutes.</div>
         </div>
       </div>
-      <span className="chip chip-grey" title="Banks, insurer, EPFO and the message outbox are simulated. No real money moves.">Demo: synthetic family, mock banks</span>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="trust">{TrustIcon.trace}Every rupee traced to your file</span>
+        <span className="trust">{TrustIcon.yes}Nothing sent without your yes</span>
+        <span className="trust">{TrustIcon.forge}Runs on TrueForge</span>
+        <span className="chip chip-grey" title="Banks, insurer, EPFO and the message outbox are simulated. No real money moves.">Demo · synthetic family, mock banks</span>
+      </div>
     </header>
   );
 }
@@ -246,6 +262,12 @@ function Reveal({ plan }: { plan: Plan }) {
       </p>
       {plan.shortfall > 0 && <p className="mb-0 mt-3 rounded-xl bg-[var(--amber-soft)] p-3 text-[15px] text-[var(--amber)]">{plan.warnings[0]}</p>}
       {plan.loanAppCost !== null && plan.loanAppCost > 0 && <CostBars family={plan.familyCost} app={plan.loanAppCost} />}
+      {plan.allocations.length > 0 && (
+        <div className="mt-5 border-t border-[var(--line)] pt-4">
+          <h3 className="m-0 mb-1 text-[16px] font-semibold">Race to the hospital desk</h3>
+          <RaceTimeline lines={plan.allocations} deadline={plan.deadlineHours} />
+        </div>
+      )}
     </div>
   );
 }
@@ -280,7 +302,8 @@ function MoneyMap({ state }: { state: State }) {
           return (
             <article key={s.id} className={`tile rounded-2xl border p-4 ${a ? 'tile-in' : ''} ${a?.stop && a.stop.code !== 'NEVER_AUTO' ? 'border-[var(--red-soft)] bg-[#fffbfa]' : used.length ? 'border-[var(--teal)]' : 'border-[var(--line)]'}`}>
               <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
+                <span className={`tile-icon ${a?.stop ? 'tile-icon-stop' : used.length ? 'tile-icon-used' : ''}`}><Icon type={s.type} /></span>
+                <div className="min-w-0 flex-1">
                   <div className="font-semibold">{LABEL[s.type] ?? s.type}</div>
                   <div className="truncate text-[14px] text-[var(--muted)]">{s.institution || '—'}{s.holder ? ` · ${s.holder}` : ''}</div>
                 </div>
@@ -289,7 +312,8 @@ function MoneyMap({ state }: { state: State }) {
               <div className="mt-3 flex flex-wrap gap-2">
                 {!a && <span className="chip chip-grey pulse">Not checked yet</span>}
                 {a?.stop && <span className={`chip ${a.stop.code === 'NEVER_AUTO' ? 'chip-grey' : 'chip-red'}`}>{STOP[a.stop.code] ?? a.stop.code}</span>}
-                {a && !a.stop && !plan && <span className="chip chip-teal">{inr(a.available)} available · {a.hours === 0 ? 'now' : `~${a.hours} h`}</span>}
+                {a && !a.stop && !plan && <span className="chip chip-teal">{inr(a.available)} available</span>}
+                {a && !a.stop && <span className="chip chip-grey">{a.hours === 0 ? 'reaches the desk now' : `${a.hours} h to the desk`} · {a.ratePct}% a year</span>}
                 {plan && a && !a.stop && !used.length && <span className="chip chip-grey">Kept in reserve</span>}
                 {used.map((u, i) => <span key={i} className={`chip ${ROLE[u.role].cls}`}>{inr(u.amount)} · {ROLE[u.role].text}</span>)}
               </div>
