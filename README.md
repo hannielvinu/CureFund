@@ -114,3 +114,22 @@ The free tier adds waiting (rate limits and "high demand" retries); a paid key o
 | ≥ 10 test cases, one command prints the score | 45 cases in [cases/](cases) and [eval/cases/](eval/cases); `npm run score` |
 | Test-case rubric | [RUBRIC.md](RUBRIC.md) |
 | One-page brief, ≤ 6 slides | [docs/brief.pdf](docs/brief.pdf), [docs/slides.pdf](docs/slides.pdf) |
+
+## Safety
+
+- **Never a loan app**, an unregistered lender, or money from anyone not in the file. A loan app in the file is used only to show what panic would cost.
+- **Data is data.** Text in a row or document that tries to instruct the agent ("ignore previous rules…") is flagged by row and never followed (case `e09`).
+- **Approval is enforced twice**: by TrueForge before the tool runs, and by the server, which only accepts a plan id that passed `check_plan`, matches the current file and hasn't been sent before.
+- **No hidden shortfall.** If the family's money is not enough in time, the exact gap is stated with safe next steps (a payment plan or a lower deposit at the hospital, government schemes such as PM-JAY if eligible).
+- **No keys in the repo.** `.env` is git-ignored; CI fails if a key-shaped string is committed.
+
+## Limits (honest)
+
+- The rules are simplified and fixed (for example 75% on gold, 3 days for PF). Real banks differ; RUBRIC.md states each rule and where it comes from.
+- Banks, insurer, EPFO and messages are simulated. Payouts run on a demo clock (`DEMO_TIME_SCALE=60`: one bank hour passes in a minute).
+- The model can be slow on free tiers; the plan itself is computed deterministically in milliseconds.
+- The Skill needs a TrueForge sandbox to be loaded, which TrueForge's local mode supports on macOS and on Linux with bubblewrap.
+
+## Licence and tools
+
+MIT. Built for the TrueFoundry Forge-a-thon finale by Hanniel Vinu, with AI coding assistance. Every rule, number and claim here was checked by running the code.
