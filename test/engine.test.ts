@@ -162,3 +162,20 @@ test('an answer must mention every held-back source, flagged row and the shortfa
   assert.equal(missingMentions('Short by ₹9,000. row 3, row 4, row 8, row 9.', plan).length, 1);
   assert.equal(missingMentions('Anything', buildPlan(parseFamilyCsv(load('sample-1-normal')))).length, 0);
 });
+
+import { RULES } from '../src/engine';
+
+test('the Skill and the rubric print the same rules table as the engine', () => {
+  for (const doc of ['skills/curefund-money-rules/SKILL.md', 'RUBRIC.md']) {
+    const text = fs.readFileSync(path.join(root, doc), 'utf8');
+    for (const r of Object.values(RULES)) {
+      const line = text.split('\n').find(l => new RegExp(`^\\|\\s*\`?${r.type}\`?[ |(]`).test(l));
+      assert.ok(line, `${doc}: no table row for ${r.type}`);
+      const cells = line!.split('|').map(c => c.trim());
+      if (!r.neverAuto) assert.ok(cells[2].startsWith(`${Math.round(r.share * 100)}%`), `${doc} ${r.type}: share ${cells[2]}`);
+      assert.equal(Number(cells[4]), r.hours, `${doc} ${r.type}: hours`);
+      const cost = r.fixedRate !== null ? `${r.fixedRate}%` : r.rateAdd ? `rate_pct + ${r.rateAdd}` : 'rate_pct';
+      assert.ok(cells[3].startsWith(cost), `${doc} ${r.type}: cost ${cells[3]} vs ${cost}`);
+    }
+  }
+});
