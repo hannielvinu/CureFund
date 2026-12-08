@@ -42,3 +42,26 @@ npm test                                                       # 19 unit and ser
 npm run score                                                  # the engine on all 45 cases
 npm run score -- --live --limit 5                              # the agent in TrueForge, plan only
 ```
+
+## How it works
+
+```mermaid
+flowchart LR
+  F[Family in the web app<br/>or TrueForge UI] -->|chat, approvals| TF[TrueForge session<br/>agent: curefund]
+  TF -->|one subagent per money source| SA[Subagents<br/>assess_source]
+  TF -->|MCP tools| S[Curefund server<br/>/mcp]
+  SA --> S
+  S --> E[Money engine<br/>rules · plan · checks]
+  S -->|after approval| M[Mock bank, insurer,<br/>EPFO, outbox]
+  TF -->|track_payouts| SC[TrueForge schedule<br/>hourly payout check]
+  SC --> S
+```
+
+1. **Load the case.** `load_case` reads `family.csv` (and any passbooks or receipts) and flags bad rows, duplicates and instructions hidden in the data.
+2. **Check every source in parallel.** The agent opens one TrueForge subagent per money source. Each calls `assess_source`: how much it can raise, what it costs, how fast it reaches the desk, whether its document agrees, and why it must be held back if it can't be used (insurance still in its waiting period, FD already pledged, document disagrees).
+3. **Plan.** `build_plan` takes money that arrives before the deadline, cheapest first; then lets cheaper money that arrives later (PF, a policy loan) repay the most expensive money, so the card or gold loan is only needed for days. Any shortfall is stated with safe next steps.
+4. **Prove it.** Before answering, the agent must pass `check_plan`. It rebuilds the plan from the raw file, refuses any ₹ figure the engine did not produce, and refuses an answer that leaves out a held-back source, a flagged row or the shortfall.
+5. **Act only with a yes.** `submit_plan_applications`, `send_family_message` (English and Hindi) and `track_payouts` each stop for the family's approval in TrueForge. The server takes amounts from the plan itself, refuses stale or unchecked plans and never sends anything twice.
+6. **Watch the money arrive.** `track_payouts` creates an hourly TrueForge schedule that checks each payout and stops by itself once everything is credited.
+
+No model ever does arithmetic. The model talks, delegates and explains; the engine computes; the checker proves.
