@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Curefund: one-page brief</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="common.css">
+<style>
+  @page { size: A4; margin: 0; }
+  body { width: 210mm; height: 297mm; padding: 11mm 13mm 10mm; font-size: 8.6pt; line-height: 1.42; }
+  header { display: flex; align-items: center; gap: 4mm; border-bottom: 2px solid var(--teal); padding-bottom: 3mm; }
+  header img { width: 12mm; height: 12mm; }
+  header h1 { font-size: 21pt; margin: 0; line-height: 1; }
+  header .tag { font-size: 10pt; color: var(--muted); margin-top: 1mm; }
+  header .meta { margin-left: auto; text-align: right; font-size: 7.6pt; color: var(--muted); white-space: nowrap; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3.2mm 6mm; margin-top: 3.5mm; }
+  .full { grid-column: 1 / -1; }
+  h2 { font-size: 10.2pt; color: var(--teal); margin: 0 0 1.2mm; }
+  p { margin: 0 0 1.4mm; }
+  ul { margin: 0; padding-left: 4mm; } li { margin: 0 0 0.8mm; }
+  table { width: 100%; border-collapse: collapse; font-size: 8pt; }
+  td b { white-space: nowrap; }
+  th, td { text-align: left; padding: 0.9mm 1.4mm; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 600; color: var(--muted); background: #f6f2ec; }
+  .r { text-align: right; } .big { font-size: 13pt; }
+  .story { background: var(--teal-soft); border-radius: 3mm; padding: 2.6mm 3.4mm; }
+  .note { font-size: 7.4pt; color: var(--muted); }
+  svg text { font-family: Inter, sans-serif; }
+</style>
+</head>
+<body>
+<header>
+  <img src="../../web/public/icon.svg" alt="">
+  <div>
+    <h1>Curefund</h1>
+    <div class="tag">Finds the cheapest money that reaches the hospital desk in time, and acts only with your yes.</div>
+  </div>
+  <div class="meta">TrueFoundry Forge-a-thon finale · 16 Dec 2026<br>Hanniel Vinu<br>github.com/hannielvinu/CureFund · tag <b>finale</b><br>Synthetic data · mock banks, insurer, EPFO</div>
+</header>
+
+<div class="grid">
+  <section>
+    <h2>The user and the task</h2>
+    <p><b>User:</b> a family member at a hospital in India, at night, told to pay a deposit before treatment. They have money, but spread across savings, health insurance, a fixed deposit, gold, provident fund and cards, and they don't know which reaches the desk in time or what each costs. A loan-app ad offers it "instantly" at 36% a year.</p>
+    <p><b>Task, end to end:</b> read one <code>family.csv</code> (plus passbooks or receipts), work out what each source can raise, its yearly cost and hours to the desk, stop the unsafe ones, build the cheapest plan that covers the deposit by the deadline, let slower cheaper money repay the expensive part, then (only after approval) file the applications, message a relative in English and Hindi, and track the payouts.</p>
+  </section>
+  <section class="story">
+    <h2>Sample 1, worked</h2>
+    <p>Ramesh, heart attack. The desk needs <b class="money">₹3,00,000</b> in 10 hours. Seven sources in the file.</p>
+    <table>
+      <tr><th>Source (row)</th><th class="r">Takes</th><th>Role</th><th class="r">Cost</th></tr>
+      <tr><td>Savings (3)</td><td class="r money">₹45,000</td><td>pay now</td><td class="r money">₹0</td></tr>
+      <tr><td>Health insurance (4)</td><td class="r money">₹1,00,000</td><td>pay now</td><td class="r money">₹0</td></tr>
+      <tr><td>Loan on FD (5)</td><td class="r money">₹90,000</td><td>pay now</td><td class="r money">₹1,798</td></tr>
+      <tr><td>Gold loan (8)</td><td class="r money">₹65,000</td><td>3-day bridge</td><td class="r money">₹56</td></tr>
+      <tr><td>PF withdrawal (6)</td><td class="r money">₹65,000</td><td>repays gold</td><td class="r money">₹1,322</td></tr>
+    </table>
+    <p style="margin-top:1.4mm">Family cost over 90 days: <b class="money big">₹3,176</b> instead of <b class="money">₹26,630</b> on the loan app. The credit card (42%) and loan app are not used.</p>
+  </section>
+
+  <section class="full">
+    <h2>How it works on TrueForge</h2>
+    <svg viewBox="0 0 760 92" width="100%" height="27mm" role="img" aria-label="Flow from the family to the TrueForge session, subagents, MCP tools, engine and approvals">
+      <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#57534e"/></marker></defs>
+      <g font-size="10.5">
+        <rect x="2" y="24" width="92" height="44" rx="8" fill="#fff" stroke="#e7e1d8"/><text x="48" y="43" text-anchor="middle" font-weight="600">Family</text><text x="48" y="57" text-anchor="middle" fill="#57534e" font-size="9">web app chat</text>
+        <rect x="120" y="14" width="142" height="64" rx="8" fill="#e6f2f0" stroke="#0f766e"/><text x="191" y="36" text-anchor="middle" font-weight="700" fill="#0f766e">TrueForge session</text><text x="191" y="51" text-anchor="middle" fill="#57534e" font-size="9">agent "curefund"</text><text x="191" y="64" text-anchor="middle" fill="#57534e" font-size="9">compaction · generative UI</text>
+        <rect x="290" y="2" width="132" height="36" rx="8" fill="#fff" stroke="#e7e1d8"/><text x="356" y="18" text-anchor="middle" font-weight="600">Subagents</text><text x="356" y="31" text-anchor="middle" fill="#57534e" font-size="9">one per source, parallel</text>
+        <rect x="290" y="54" width="132" height="36" rx="8" fill="#fff" stroke="#e7e1d8"/><text x="356" y="70" text-anchor="middle" font-weight="600">MCP: 10 tools</text><text x="356" y="83" text-anchor="middle" fill="#57534e" font-size="9">deferred, via call_tool</text>
+        <rect x="450" y="2" width="146" height="36" rx="8" fill="#fff" stroke="#e7e1d8"/><text x="523" y="18" text-anchor="middle" font-weight="600">Money engine</text><text x="523" y="31" text-anchor="middle" fill="#57534e" font-size="9">rules · plan · check_plan</text>
+        <rect x="450" y="54" width="146" height="36" rx="8" fill="#fdf3e4" stroke="#b45309"/><text x="523" y="70" text-anchor="middle" font-weight="600" fill="#b45309">Tool approval</text><text x="523" y="83" text-anchor="middle" fill="#57534e" font-size="9">submit · message · track</text>
+        <rect x="624" y="2" width="132" height="36" rx="8" fill="#fff" stroke="#e7e1d8"/><text x="690" y="18" text-anchor="middle" font-weight="600">Mock institutions</text><text x="690" y="31" text-anchor="middle" fill="#57534e" font-size="9">bank · insurer · EPFO</text>
+        <rect x="624" y="54" width="132" height="36" rx="8" fill="#fff" stroke="#e7e1d8"/><text x="690" y="70" text-anchor="middle" font-weight="600">TrueForge schedule</text><text x="690" y="83" text-anchor="middle" fill="#57534e" font-size="9">hourly payout check</text>
+      </g>
+      <g stroke="#57534e" stroke-width="1.3" fill="none" marker-end="url(#a)">
+        <path d="M94 46H118"/><path d="M262 34L288 22"/><path d="M262 58L288 70"/><path d="M422 20H448"/><path d="M422 72H448"/><path d="M596 20H622"/><path d="M596 72H622"/>
+      </g>
+    </svg>
+    <p><b>The model never does arithmetic.</b> It talks, delegates and explains. The engine computes every figure with its citation (<code>family.csv row N · docs/file line L</code>). Before the agent answers, <code>check_plan</code> rebuilds the plan from the raw file and refuses any ₹ figure the engine didn't produce, and any answer that leaves out a held-back source, a flagged row or a shortfall. The three tools that act wait for TrueForge approval; the server also refuses stale, unchecked or repeated actions.</p>
+  </section>
+
+  <section>
+    <h2>Test results (measured 8 Dec 2026)</h2>
+    <table>
+      <tr><th>Test</th><th>Result</th></tr>
+      <tr><td>Engine on 46 cases (3 samples, 19 edge cases, 24 random families) vs an independent Python implementation written from RUBRIC.md</td><td><b>46 / 46</b></td></tr>
+      <tr><td>Unit and server tests</td><td><b>20 / 20</b></td></tr>
+      <tr><td>Live agent in TrueForge on hard cases (hard sample, document mismatch, instruction hidden in data)</td><td><b>3 / 3</b></td></tr>
+      <tr><td>Full flow, sample 1: plan, 3 approvals, 5 applications, family message (English + Hindi), payout schedule</td><td>works</td></tr>
+    </table>
+    <p class="note" style="margin-top:1mm">One command: <code>npm run score</code> (add <code>--live</code> for the agent). Live checks: plan matches expected, check_plan passed, every ₹ figure traced, nothing sent without approval.</p>
+  </section>
+  <section>
+    <h2>Models used</h2>
+    <ul>
+      <li><b>Gemini 3.5 Flash-Lite</b> (<code>gemini-3.5-flash-lite</code>, Google AI Studio free tier): all measured agent runs. One plan turn on sample 1: 128 s, about 77k input and 2.7k output tokens, 7 subagents, 1 check_plan call.</li>
+      <li>Tried during the build and dropped: Gemini 3.1 Flash-Lite (frequent 503s), Groq Llama (8k tokens a minute is too low for subagents), NVIDIA-hosted models (timeouts).</li>
+      <li><b>Finale:</b> the model from our TrueFoundry credits, set in <code>.env</code>. Every call goes through TrueForge; the agent is model-agnostic (any OpenAI-compatible endpoint).</li>
+    </ul>
+    <h2 style="margin-top:2mm">Built with (declared)</h2>
+    <p>Written in this build window (first commit 7 Dec 2026); no Round 1 code. Open source: TrueForge 0.188.0 and trueforge-ui, MCP TypeScript SDK, zod, React, Vite, Tailwind. AI coding tool: Claude Code.</p>
+  </section>
+
+  <section class="full">
+    <h2>Known limitations</h2>
+    <ul>
+      <li>The rules are simplified and fixed (gold 75% of value, FD loan at 90% and rate + 1, PF and policy loans in 3 days). Real banks differ; each rule and its source is in RUBRIC.md. EPFO limits changed in Oct 2025 and should be confirmed.</li>
+      <li>Institutions and messages are simulated; payouts run on a demo clock (one bank hour per minute). No real money moves.</li>
+      <li>Free-tier models add waiting from rate limits; the plan itself is computed in milliseconds and does not depend on the model.</li>
+      <li>One case at a time, from one CSV up to 50 rows; it does not read scanned images. The Skill file needs a TrueForge sandbox to be loaded into the agent.</li>
+    </ul>
+  </section>
+</div>
+</body>
+</html>
