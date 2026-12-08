@@ -117,3 +117,54 @@ test('REST: upload your own case and get the plan, desk sheet and message', asyn
     assert.equal(bad.status, 400);
   } finally { await s.close(); }
 });
+
+test('payout tracking: creates a TrueForge schedule, reuses it after a reset, and stops it once all money is credited', async () => {
+  // A stand-in for TrueForge's schedules API.
+  const schedules = new Map<string, any>();
+  const fake = (await import('node:http')).createServer(async (req, res) => {
+    let body = ''; for await (const c of req) body += c;
+    const send = (code: number, o: unknown) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
+    const m = req.url!.match(/^\/api\/v1\/schedules(?:\/(\w+))?$/);
+    if (!m) return send(404, {});
+    if (req.method === 'POST') {
+      const b = JSON.parse(body);
+      if ([...schedules.values()].some(x => x.name === b.name)) return send(409, { error: { message: 'Schedule name already exists' } });
+      const s = { id: `sch${schedules.size + 1}`, ...b }; schedules.set(s.id, s); return send(201, { data: s });
+    }
+    if (req.method === 'GET' && !m[1]) return send(200, { data: [...schedules.values()] });
+    if (req.method === 'GET') return send(200, { data: schedules.get(m[1]) });
+    if (req.method === 'PUT') { const s = { ...schedules.get(m[1]), ...JSON.parse(body) }; schedules.set(m[1], s); return send(200, { data: s }); }
+  });
+  await new Promise<void>(r => fake.listen(0, '127.0.0.1', () => r()));
+  const tf = `http://127.0.0.1:${(fake.address() as AddressInfo).port}`;
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'curefund-'));
+  const { server, store } = createServer({ dataDir, casesDir: path.join(root, 'cases'), timeScale: 1, trueforgeUrl: tf });
+  await new Promise<void>(r => server.listen(0, '127.0.0.1', () => r()));
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const client = new Client({ name: 't', version: '1' });
+  await client.connect(new StreamableHTTPClientTransport(new URL(base + '/mcp')));
+  const call = async (name: string, args: any = {}) => { const r: any = await client.callTool({ name, arguments: args }); try { return JSON.parse(r.content[0].text); } catch { return r.content[0].text; } };
+  try {
+    await call('load_case', { case_name: 'sample-1-normal' });
+    const id = (await call('build_plan')).plan_id;
+    await call('check_plan', { plan_id: id, draft_answer: 'ok' });
+    await call('submit_plan_applications', { plan_id: id });
+    const t1 = await call('track_payouts', { plan_id: id });
+    assert.equal(schedules.get(t1.schedule_id).manifest.status, 'active');
+    assert.equal(schedules.get(t1.schedule_id).manifest.cron, '0 * * * *');
+    // Reset pauses it; tracking the same plan again switches the same schedule back on (no 409 failure).
+    await fetch(base + '/api/reset', { method: 'POST' });
+    assert.equal(schedules.get(t1.schedule_id).manifest.status, 'paused');
+    await call('build_plan'); await call('check_plan', { plan_id: id, draft_answer: 'ok' });
+    await call('submit_plan_applications', { plan_id: id });
+    const t2 = await call('track_payouts', { plan_id: id });
+    assert.equal(t2.schedule_id, t1.schedule_id);
+    assert.equal(schedules.get(t1.schedule_id).manifest.status, 'active');
+    // Pretend the bank clock ran: every payout is due, so the status check stops the schedule.
+    for (const a of store.state.applications) a.dueAt = new Date(Date.now() - 1000).toISOString();
+    const st = await call('payout_status', { plan_id: id });
+    assert.equal(st.all_credited, true);
+    assert.match(st.tracking, /stopped/);
+    assert.equal(schedules.get(t1.schedule_id).manifest.status, 'paused');
+  } finally { await client.close(); server.close(); fake.close(); }
+});

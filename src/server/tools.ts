@@ -62,6 +62,7 @@ export function buildMcp(env: ToolEnv): McpServer {
     const { plan } = store.buildPlan();
     const a = plan.assessed.find(x => x.id === source_id);
     if (!a) return fail(`No source with id ${source_id}. Use the ids from load_case.`);
+    if (!store.state.assessedIds.includes(a.id)) { store.state.assessedIds.push(a.id); store.log('assess', `${a.id} checked: ${a.usable ? `₹${a.available} available` : a.stop?.code}.`); }
     return text({ ...a, rule: RULES[a.type].basis });
   }));
 
@@ -144,7 +145,7 @@ export function buildMcp(env: ToolEnv): McpServer {
   }));
 
   s.registerTool('payout_status', {
-    description: 'Status of every submitted application: pending or credited, with reference numbers.',
+    description: 'Status of every submitted application: pending or credited, with reference numbers. When everything is credited, payout tracking stops by itself.',
     inputSchema: { plan_id: z.string().optional() },
     annotations: RO,
   }, guard(async ({ plan_id }) => {
@@ -153,28 +154,51 @@ export function buildMcp(env: ToolEnv): McpServer {
     const apps = store.state.applications.filter(a => a.planId === id);
     if (!apps.length) return text('No applications submitted for this plan.');
     const rows = apps.map(a => ({ ref: a.ref, source: a.sourceId, institution: a.institution, amount: a.amount, role: a.role, status: Date.parse(a.dueAt) <= now ? 'credited' : 'pending', due_at: a.dueAt }));
-    return text({ plan_id: id, all_credited: rows.every(r => r.status === 'credited'), applications: rows });
+    const allCredited = rows.every(r => r.status === 'credited');
+    // Nothing left to watch: pause the hourly schedule so it stops running the agent (and spending).
+    let trackingStopped = false;
+    if (allCredited) for (const sc of store.state.schedules.filter(x => x.planId === id && !x.stoppedAt)) {
+      if (await setScheduleStatus(env, sc.scheduleId, 'paused')) { sc.stoppedAt = new Date().toISOString(); trackingStopped = true; store.log('schedule', `All money credited; payout tracking ${sc.scheduleId} stopped.`); }
+    }
+    return text({ plan_id: id, all_credited: allCredited, applications: rows, ...(trackingStopped ? { tracking: 'stopped: everything has arrived' } : {}) });
   }));
 
   s.registerTool('track_payouts', {
-    description: 'CONSEQUENTIAL: starts an hourly TrueForge schedule that checks payout_status until every application is credited, so the family is told if money is late. Needs approval.',
+    description: 'CONSEQUENTIAL: starts an hourly TrueForge schedule that checks payout_status until every application is credited (then it stops by itself), so the family is told if money is late. Needs approval.',
     inputSchema: { plan_id: z.string() },
     annotations: WRITE,
   }, guard(async ({ plan_id }) => {
     store.getPlan(plan_id);
     if (!store.state.applications.some(a => a.planId === plan_id)) return fail('Submit the applications first.');
-    const existing = store.state.schedules.find(x => x.planId === plan_id);
+    const existing = store.state.schedules.find(x => x.planId === plan_id && !x.stoppedAt);
     if (existing) return text({ already_tracking: existing });
     const name = `curefund-track-${plan_id.toLowerCase().replace(/[^a-z0-9-]/g, '')}`.slice(0, 60);
-    const body = { agent_name: env.agentName, name, manifest: { task: `Payout check for plan ${plan_id}: call payout_status with plan_id ${plan_id}. If anything is still pending past its due time, say which and what the family should do. Do not submit or send anything.`, cron: '0 * * * *', timezone: 'Asia/Kolkata' } };
-    const r = await fetch(`${env.trueforgeUrl}/api/v1/schedules`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    const manifest = { task: `Payout check for plan ${plan_id}: call payout_status with plan_id ${plan_id}. If anything is still pending past its due time, say which and what the family should do. Do not submit or send anything.`, cron: '0 * * * *', timezone: 'Asia/Kolkata', status: 'active' };
+    const r = await fetch(`${env.trueforgeUrl}/api/v1/schedules`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ agent_name: env.agentName, name, manifest }) });
     const t = await r.text();
-    if (!r.ok) return fail(`TrueForge refused the schedule (${r.status}): ${t.slice(0, 300)}`);
-    const scheduleId = JSON.parse(t).data?.id ?? 'unknown';
+    let scheduleId: string | undefined;
+    if (r.ok) scheduleId = JSON.parse(t).data?.id;
+    else if (r.status === 409) {
+      // Same plan tracked before (for example after a demo reset): switch the existing schedule back on.
+      const list = await (await fetch(`${env.trueforgeUrl}/api/v1/schedules`)).json() as any;
+      const old = (list.data ?? []).find((x: any) => x.name === name && x.agent_name === env.agentName);
+      if (old && await setScheduleStatus(env, old.id, 'active', manifest)) scheduleId = old.id;
+    }
+    if (!scheduleId) return fail(`TrueForge refused the schedule (${r.status}): ${t.slice(0, 300)}`);
     store.state.schedules.push({ planId: plan_id, scheduleId, createdAt: new Date().toISOString() });
     store.log('schedule', `Hourly payout tracking ${scheduleId} started for ${plan_id}.`);
-    return text({ schedule_id: scheduleId, cadence: 'hourly (Asia/Kolkata)', note: 'Visible under Schedules in TrueForge; "Run now" checks immediately.' });
+    return text({ schedule_id: scheduleId, cadence: 'hourly (Asia/Kolkata)', note: 'Visible under Schedules in TrueForge ("Run now" checks immediately). It stops by itself once everything is credited.' });
   }));
 
   return s;
+}
+
+/** Switch a TrueForge schedule on or off (keeps its name, task and cron). */
+export async function setScheduleStatus(env: ToolEnv, id: string, status: 'active' | 'paused', manifest?: Record<string, unknown>): Promise<boolean> {
+  try {
+    const cur = await (await fetch(`${env.trueforgeUrl}/api/v1/schedules/${id}`)).json() as any;
+    if (!cur?.data) return false;
+    const body = { name: cur.data.name, manifest: { ...cur.data.manifest, ...(manifest ?? {}), status } };
+    return (await fetch(`${env.trueforgeUrl}/api/v1/schedules/${id}`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })).ok;
+  } catch { return false; }
 }

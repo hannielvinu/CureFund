@@ -29,11 +29,13 @@ export interface ServerState {
   latestPlanId: string | null;
   applications: Application[];
   outbox: OutboxMessage[];
-  schedules: { planId: string; scheduleId: string; createdAt: string }[];
+  schedules: { planId: string; scheduleId: string; createdAt: string; stoppedAt?: string }[];
   events: { at: string; kind: string; text: string }[];
+  /** Sources the agent (or a subagent) has checked for the active case, for the live Money Map. */
+  assessedIds: string[];
 }
 
-const empty = (): ServerState => ({ caseName: null, caseCsv: null, caseDocs: {}, plans: {}, latestPlanId: null, applications: [], outbox: [], schedules: [], events: [] });
+const empty = (): ServerState => ({ caseName: null, caseCsv: null, caseDocs: {}, plans: {}, latestPlanId: null, applications: [], outbox: [], schedules: [], events: [], assessedIds: [] });
 
 export class Store {
   state: ServerState;
@@ -79,6 +81,7 @@ export class Store {
     this.state.caseCsv = csv;
     this.state.caseDocs = docs;
     this.state.latestPlanId = null;
+    this.state.assessedIds = [];
     this.log('case', `Case "${name}" loaded (${Object.keys(docs).length} documents).`);
   }
 
