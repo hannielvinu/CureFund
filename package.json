@@ -14,7 +14,9 @@
     "setup": "node scripts/setup.mjs",
     "ask": "node scripts/ask.mjs",
     "test": "tsc -p . && node --test \"out/test/*.test.js\"",
-    "score": "tsc -p . && node out/scripts/score.js"
+    "score": "tsc -p . && node out/scripts/score.js",
+    "web:build": "npm ci --prefix web && npm run build --prefix web",
+    "check": "node scripts/check-deliverables.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
