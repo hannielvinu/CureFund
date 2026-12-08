@@ -110,6 +110,9 @@ function parseNeedNote(note: string): Record<string, string> {
   return out;
 }
 
+/** Largest family.csv Curefund accepts (rows after the header). */
+export const MAX_ROWS = 50;
+
 export function parseFamilyCsv(text: string): ParsedCase {
   const table = parseCsv(text).filter(r => r.some(c => c.trim() !== ''));
   const result: ParsedCase = { need: null, needProblem: null, sources: [], problems: [], headers: [] };
@@ -119,6 +122,7 @@ export function parseFamilyCsv(text: string): ParsedCase {
   for (const required of ['type', 'amount']) {
     if (!headers.includes(required)) { result.needProblem = `family.csv has no "${required}" column.`; return result; }
   }
+  if (table.length - 1 > MAX_ROWS) { result.needProblem = `family.csv has ${table.length - 1} rows; Curefund reads at most ${MAX_ROWS}. Keep one row per money source.`; return result; }
   const get = (r: string[], key: string) => { const i = headers.indexOf(key); return i >= 0 ? (r[i] ?? '').trim() : ''; };
   const seen = new Map<string, number>();
 

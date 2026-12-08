@@ -91,6 +91,12 @@ test('bad input stops safely instead of guessing', () => {
   assert.equal(p.sources.length, 0);
 });
 
+test('a file over 50 rows stops with a clear message', () => {
+  const rows = (n: number) => 'id,type,amount,rate_pct,note\nN,need,500,,deadline_hours=3; admission=2026-12-16\n' + Array.from({ length: n }, (_, i) => `S${i},savings,${20 + i},0,`).join('\n');
+  assert.equal(buildPlan(parseFamilyCsv(rows(49))).status, 'ok');
+  assert.match(buildPlan(parseFamilyCsv(rows(50))).stopReason ?? '', /51 rows; Curefund reads at most 50/);
+});
+
 test('insurance without a start date is not used until it is given', () => {
   const p = parseFamilyCsv('id,type,amount,note\nN,need,500,deadline_hours=3; admission=2026-12-16\nI,health_insurance,100000,\n');
   assert.equal(p.problems[0].code, 'MISSING_FIELD');
