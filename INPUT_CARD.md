@@ -18,6 +18,8 @@ Curefund reads one file, `family.csv`, and optional documents next to it. Use it
 | `doc_ref` | no | `docs/fd_receipt.txt` | a supporting document in the case folder |
 | `note` | need row | `deadline_hours=10; admission=2026-12-16; horizon_days=90; patient=Ramesh` | anything else; for the need row it carries the deadline |
 
+Size: one header row and at most **50 rows** (one per money source, plus the need row). A larger file stops with a clear message.
+
 Header names are flexible: `balance`, `value`, `bank`, `interest`, `pledged`, `remarks` and similar are understood.
 
 ## The need row

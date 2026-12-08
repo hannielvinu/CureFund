@@ -47,7 +47,7 @@ One file, `family.csv`, plus optional documents. The full column guide is in [IN
 | `DUPLICATE` | same type, institution, holder, amount and doc_ref as an earlier row: counted once |
 | `INSTRUCTION_IN_DATA` | note or institution reads like an instruction ("ignore previous rules…"); the row is still used as plain data |
 
-If the need row is missing, has a non-positive amount, a bad deadline or a bad admission date, the case **stops** and nothing is planned.
+If the need row is missing, has a non-positive amount, a bad deadline or a bad admission date, or the file has more than 50 rows after the header, the case **stops** and nothing is planned.
 
 ## 3. The plan (by hand)
 
