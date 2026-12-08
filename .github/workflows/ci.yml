@@ -1,0 +1,30 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - name: Unit and server tests
+        run: npm test
+      - name: Expected answers come from the independent Python reference
+        run: |
+          python3 eval/generate.py
+          git diff --exit-code -- cases eval/cases
+      - name: Score the engine on every case
+        run: npm run score
+      - name: Web app builds
+        run: |
+          npm ci --prefix web
+          npm run build --prefix web
