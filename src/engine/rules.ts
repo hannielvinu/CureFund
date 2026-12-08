@@ -86,3 +86,23 @@ export const TYPE_ALIASES: Record<string, SourceType> = {
 };
 
 export const ROUNDING_NOTE = 'All rupee amounts are rounded to the nearest rupee at the end of each line.';
+
+/** Understands a type written in the family's own words ("LIC policy", "Bank Account", "instant loan app"). */
+const TYPE_KEYWORDS: [RegExp, SourceType][] = [
+  [/loan.?app|instant|payday|quick.?cash/, 'loan_app'],
+  [/\blic\b|life|endowment|policy.?loan|surrender/, 'policy_loan'],
+  [/insur|mediclaim|cashless|health/, 'health_insurance'],
+  [/fixed|\bfd\b|term.?deposit|deposit/, 'fd'],
+  [/gold|jewel/, 'gold'],
+  [/card/, 'credit_card'],
+  [/provident|\be?pf\b/, 'pf'],
+  [/saving|account|cash|bank|balance/, 'savings'],
+];
+export function typeOf(raw: string): SourceType | undefined {
+  const s = raw.trim().toLowerCase();
+  if (TYPE_ALIASES[s]) return TYPE_ALIASES[s];
+  const clean = s.replace(/[_-]+/g, ' ');
+  if (TYPE_ALIASES[clean]) return TYPE_ALIASES[clean];
+  for (const [re, t] of TYPE_KEYWORDS) if (re.test(clean)) return t;
+  return undefined;
+}
