@@ -20,10 +20,12 @@ const UPSTREAMS = {
   openai: 'https://api.openai.com',
   openrouter: 'https://openrouter.ai',
   nvidia: 'https://integrate.api.nvidia.com',
+  // TrueFoundry AI Gateway (the finale credits). Override the tenant with TRUEFOUNDRY_HOST.
+  truefoundry: `https://${process.env.TRUEFOUNDRY_HOST || 'iitb-trueforge.truefoundry.cloud'}`,
 };
 const signatures = new Map(); // tool_call id -> thought_signature
 let requestCount = 0;
-const usageTotals = { input: 0, output: 0 };
+const usageTotals = { input: 0, output: 0, usd: 0 };
 const FALLBACK_SIGNATURE = 'skip_thought_signature_validator'; // documented by Google for calls without a stored signature
 
 function restoreSignatures(body) {
@@ -51,7 +53,11 @@ function countUsage(obj) {
   if (!u) return;
   usageTotals.input += u.prompt_tokens ?? 0;
   usageTotals.output += u.completion_tokens ?? 0;
-  console.log(`  usage: +${u.prompt_tokens ?? 0} in / +${u.completion_tokens ?? 0} out (total ${usageTotals.input} in / ${usageTotals.output} out)`);
+  // The TrueFoundry gateway reports the real price of each call.
+  const usd = Number(u.costInUSD ?? 0);
+  usageTotals.usd += usd;
+  const cost = usageTotals.usd ? ` · $${usd.toFixed(5)} (total $${usageTotals.usd.toFixed(4)})` : '';
+  console.log(`  usage: +${u.prompt_tokens ?? 0} in / +${u.completion_tokens ?? 0} out (total ${usageTotals.input} in / ${usageTotals.output} out)${cost}`);
 }
 
 function remember(obj) {

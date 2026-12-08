@@ -7,7 +7,7 @@ import path from 'node:path';
 import { root, env, TRUEFORGE_URL, CUREFUND_URL } from './env.mjs';
 
 const RELAY = `http://127.0.0.1:${env('CUREFUND_RELAY_PORT', '8792')}`;
-const UPSTREAMS = { 'generativelanguage.googleapis.com': 'gemini', 'api.groq.com': 'groq', 'api.openai.com': 'openai', 'openrouter.ai': 'openrouter', 'integrate.api.nvidia.com': 'nvidia' };
+const UPSTREAMS = { 'generativelanguage.googleapis.com': 'gemini', 'api.groq.com': 'groq', 'api.openai.com': 'openai', 'openrouter.ai': 'openrouter', 'integrate.api.nvidia.com': 'nvidia', [process.env.TRUEFOUNDRY_HOST || 'iitb-trueforge.truefoundry.cloud']: 'truefoundry' };
 
 async function call(method, p, body) {
   const r = await fetch(`${TRUEFORGE_URL}/api/v1${p}`, { method, headers: { 'content-type': 'application/json' }, body: body && JSON.stringify(body) });
