@@ -95,3 +95,22 @@ Measured on 8 Dec 2026. Commands to reproduce are next to each line.
 | One plan turn, sample 1 (7 parallel subagents) | 128 s and about 77k input / 2.7k output tokens on a free-tier Gemini Flash-Lite; one `check_plan` call | `npm run ask -- --case sample-1-normal "Please help"` |
 
 The free tier adds waiting (rate limits and "high demand" retries); a paid key or the TrueFoundry gateway is much faster.
+
+## Meeting the brief
+
+| Must-have | How Curefund meets it |
+|---|---|
+| Runs in a TrueForge session that is shown | Every run is a TrueForge session, embedded in the app and listed in TrueForge's own UI; `npm run ask` prints the session id |
+| Uses an MCP tool | The Curefund MCP server (10 tools) is registered in TrueForge as `curefund` |
+| TrueForge tool approval for consequential steps | Submitting applications, messaging a relative and starting payout tracking each need "Approve once"; the server also refuses unchecked, stale or repeated actions |
+| Every figure traced | Every amount carries `family.csv row N` and, when a document is given, `docs/<file> line L`; `check_plan` refuses any ₹ figure the engine did not produce |
+| Works on unseen inputs built from our rubric | [INPUT_CARD.md](INPUT_CARD.md) + [RUBRIC.md](RUBRIC.md) let anyone build a case and work out the answer by hand; header names and Indian amount formats ("₹3,00,000", "1.5 lakh", "12k") are understood; bad rows are named, never guessed |
+
+| Deliverable | Where |
+|---|---|
+| Public repo, tag `finale` | this repo |
+| README with ≤ 10 setup commands, `.env.example` | [Run it](#run-it) (6 commands), [.env.example](.env.example) |
+| Input card + 3 samples | [INPUT_CARD.md](INPUT_CARD.md), [cases/](cases) |
+| ≥ 10 test cases, one command prints the score | 45 cases in [cases/](cases) and [eval/cases/](eval/cases); `npm run score` |
+| Test-case rubric | [RUBRIC.md](RUBRIC.md) |
+| One-page brief, ≤ 6 slides | [docs/brief.pdf](docs/brief.pdf), [docs/slides.pdf](docs/slides.pdf) |
