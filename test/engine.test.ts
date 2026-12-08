@@ -85,7 +85,7 @@ test('header variants and Indian amount formats are understood', () => {
 test('bad input stops safely instead of guessing', () => {
   assert.match(buildPlan(parseFamilyCsv('id,type,amount\nS,savings,100\n')).stopReason ?? '', /no "need" row/);
   assert.match(buildPlan(parseFamilyCsv('id,type,amount,note\nN,need,-5,deadline_hours=3; admission=2026-12-16\n')).stopReason ?? '', /positive/);
-  assert.match(buildPlan(parseFamilyCsv('id,type,amount,note\nN,need,500,deadline_hours=3; admission=16/12/2026\n')).stopReason ?? '', /YYYY-MM-DD/);
+  assert.match(buildPlan(parseFamilyCsv('id,type,amount,note\nN,need,500,deadline_hours=3; admission=31/02/2026\n')).stopReason ?? '', /not a date/);
   const p = parseFamilyCsv('id,type,amount,rate_pct,note\nN,need,500,,deadline_hours=3; admission=2026-12-16\nX,crypto,100,0,\nY,savings,abc,0,\nZ,credit_card,100,140,\n');
   assert.deepEqual(p.problems.map(x => x.code), ['BAD_TYPE', 'BAD_AMOUNT', 'BAD_RATE']);
   assert.equal(p.sources.length, 0);
@@ -200,4 +200,14 @@ test('spreadsheet headers and everyday type names are understood', () => {
   assert.equal(types('instant loan app').sources[0].type, 'loan_app');
   assert.equal(types('Fixed Deposit').sources[0].type, 'fd');
   assert.deepEqual(types('PPF').problems.map(x => x.code), ['BAD_TYPE']);
+});
+
+test('Indian day-first dates, "10h" deadlines and "/-" amounts are understood', () => {
+  const plan = (note: string, extra = '') => buildPlan(parseFamilyCsv(`id,type,amount,rate_pct,cover_start,waiting_days,note\nN,need,"50,000/-",,,,"${note}"\nS,savings,900,0,,,\n${extra}`));
+  assert.equal(plan('deadline_hours=10h; admission=16/12/2026').status, 'shortfall');
+  assert.equal(plan('deadline_hours=10 hours; admission=16-12-2026').deadlineHours, 10);
+  assert.match(plan('admission=2026-12-16').stopReason ?? '', /deadline_hours/);
+  const ins = plan('deadline_hours=4; admission=16/12/2026', 'H,health_insurance,60000,0,01/04/2023,30,\n');
+  assert.equal(ins.status, 'ok');
+  assert.equal(ins.allocations.find(a => a.id === 'H')?.amount, 49100);
 });
