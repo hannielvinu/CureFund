@@ -95,7 +95,7 @@ export function parseCsv(text: string): string[][] {
 
 /** Parse "₹3,00,000", "300000", "3 lakh", "1.5L" into rupees. */
 export function parseAmount(raw: string): number | null {
-  const s = raw.trim().toLowerCase().replace(/₹|rs\.?|inr|,|\s/g, '');
+  const s = raw.trim().toLowerCase().replace(/\/-$/, '').replace(/₹|rs\.?|inr|,|\s/g, '');
   if (!s) return null;
   const m = s.match(/^(-?\d+(?:\.\d+)?)(lakh|lakhs|l|crore|cr|k)?$/);
   if (!m) return null;
@@ -115,6 +115,22 @@ function validDate(s: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
   const d = new Date(s + 'T00:00:00Z');
   return !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}
+
+/** YYYY-MM-DD as is; the Indian day-first forms 16/12/2026, 16-12-2026 and 16.12.2026 converted. Else ''. */
+export function isoDate(raw: string): string {
+  const s = raw.trim();
+  if (validDate(s)) return s;
+  const m = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/);
+  if (!m) return '';
+  const iso = `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  return validDate(iso) ? iso : '';
+}
+
+/** Hours as a number: "10", "10h", "10 hours", "1.5 hrs". */
+function hours(raw: string | undefined): number {
+  const m = (raw ?? '').trim().match(/^(\d+(?:\.\d+)?)\s*(h|hr|hrs|hour|hours)?$/i);
+  return m ? Number(m[1]) : NaN;
 }
 
 function parseNeedNote(note: string): Record<string, string> {
@@ -154,13 +170,13 @@ export function parseFamilyCsv(text: string): ParsedCase {
       if (result.need) { result.needProblem = `More than one "need" row (rows ${result.need.row} and ${row}).`; return; }
       const amount = parseAmount(get(r, 'amount'));
       const kv = parseNeedNote(note);
-      const deadline = Number(kv.deadline_hours ?? kv.deadline ?? '');
-      const horizon = Number(kv.horizon_days ?? kv.horizon ?? '90');
-      const admission = (kv.admission ?? kv.admission_date ?? '').trim();
+      const deadline = hours(kv.deadline_hours ?? kv.deadline);
+      const horizon = Number(String(kv.horizon_days ?? kv.horizon ?? '90').replace(/\s*days?$/i, ''));
+      const admission = isoDate(kv.admission ?? kv.admission_date ?? '');
       if (amount === null || amount <= 0) { result.needProblem = `Row ${row}: the amount needed is missing or not a positive number.`; return; }
       if (!Number.isFinite(deadline) || deadline < 0) { result.needProblem = `Row ${row}: deadline_hours is missing or invalid in the note.`; return; }
       if (!Number.isFinite(horizon) || horizon <= 0) { result.needProblem = `Row ${row}: horizon_days is invalid.`; return; }
-      if (!validDate(admission)) { result.needProblem = `Row ${row}: admission date must be YYYY-MM-DD.`; return; }
+      if (!admission) { result.needProblem = `Row ${row}: admission date is missing or not a date (use 2026-12-16 or 16/12/2026).`; return; }
       result.need = { row, amount, deadlineHours: deadline, horizonDays: horizon, admission, patient: kv.patient ?? get(r, 'holder') };
       return;
     }
@@ -170,8 +186,9 @@ export function parseFamilyCsv(text: string): ParsedCase {
     if (amount === null || amount < 0) { result.problems.push({ row, id, code: 'BAD_AMOUNT', message: `Row ${row}: amount "${get(r, 'amount')}" is not a valid rupee amount. Not used.` }); return; }
     const ratePct = parseRate(get(r, 'rate_pct'));
     if (ratePct === null) { result.problems.push({ row, id, code: 'BAD_RATE', message: `Row ${row}: rate_pct "${get(r, 'rate_pct')}" is not a percentage between 0 and 100. Not used.` }); return; }
-    const coverStart = get(r, 'cover_start');
-    if (coverStart && !validDate(coverStart)) { result.problems.push({ row, id, code: 'BAD_DATE', message: `Row ${row}: cover_start "${coverStart}" must be YYYY-MM-DD. Not used.` }); return; }
+    const coverRaw = get(r, 'cover_start');
+    const coverStart = isoDate(coverRaw);
+    if (coverRaw && !coverStart) { result.problems.push({ row, id, code: 'BAD_DATE', message: `Row ${row}: cover_start "${coverRaw}" is not a date (use 2023-04-01 or 01/04/2023). Not used.` }); return; }
     const waiting = get(r, 'waiting_days') === '' ? 0 : Number(get(r, 'waiting_days'));
     if (!Number.isFinite(waiting) || waiting < 0) { result.problems.push({ row, id, code: 'MISSING_FIELD', message: `Row ${row}: waiting_days is invalid. Not used.` }); return; }
     if (type === 'health_insurance' && !coverStart) { result.problems.push({ row, id, code: 'MISSING_FIELD', message: `Row ${row}: health insurance needs cover_start to check the waiting period. Not used until it is given.` }); return; }

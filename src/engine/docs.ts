@@ -1,7 +1,7 @@
 // Cross-checks a money source against its supporting document (optional). Documents are simple
 // "Label: value" text, as printed on passbooks, receipts and policy schedules. If the document
 // disagrees with family.csv, the source is not used until the family confirms which is right.
-import { SourceRow } from './parse';
+import { SourceRow, isoDate } from './parse';
 import { parseAmount } from './parse';
 
 export interface DocCheck {
@@ -47,7 +47,7 @@ export function checkDocument(src: SourceRow, docText: string | undefined): DocC
   }
   if (src.type === 'health_insurance') {
     const start = find(/^policy start\b/i);
-    if (start) checks.push({ field: 'cover_start', csv: src.coverStart, doc: start.value, line: start.line, ok: start.value.trim() === src.coverStart });
+    if (start) checks.push({ field: 'cover_start', csv: src.coverStart, doc: start.value, line: start.line, ok: (isoDate(start.value) || start.value.trim()) === src.coverStart });
     const wait = find(/waiting period/i);
     if (wait) checks.push({ field: 'waiting_days', csv: String(src.waitingDays), doc: wait.value, line: wait.line, ok: Number(wait.value) === src.waitingDays });
   }
