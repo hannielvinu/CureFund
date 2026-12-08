@@ -3,113 +3,155 @@
 <head>
 <meta charset="utf-8">
 <title>Curefund: one-page brief</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@500;600;700;800&display=swap">
 <link rel="stylesheet" href="common.css">
 <style>
   @page { size: A4; margin: 0; }
-  body { width: 210mm; height: 297mm; padding: 11mm 13mm 10mm; font-size: 8.6pt; line-height: 1.42; }
-  header { display: flex; align-items: center; gap: 4mm; border-bottom: 2px solid var(--teal); padding-bottom: 3mm; }
-  header img { width: 12mm; height: 12mm; }
-  header h1 { font-size: 21pt; margin: 0; line-height: 1; }
-  header .tag { font-size: 10pt; color: var(--muted); margin-top: 1mm; }
-  header .meta { margin-left: auto; text-align: right; font-size: 7.6pt; color: var(--muted); white-space: nowrap; }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3.2mm 6mm; margin-top: 3.5mm; }
-  .full { grid-column: 1 / -1; }
-  h2 { font-size: 10.2pt; color: var(--teal); margin: 0 0 1.2mm; }
-  p { margin: 0 0 1.4mm; }
-  ul { margin: 0; padding-left: 4mm; } li { margin: 0 0 0.8mm; }
-  table { width: 100%; border-collapse: collapse; font-size: 8pt; }
-  td b { white-space: nowrap; }
-  th, td { text-align: left; padding: 0.9mm 1.4mm; border-bottom: 1px solid var(--line); vertical-align: top; }
-  th { font-weight: 600; color: var(--muted); background: #f6f2ec; }
-  .r { text-align: right; } .big { font-size: 13pt; }
-  .story { background: var(--teal-soft); border-radius: 3mm; padding: 2.6mm 3.4mm; }
-  .note { font-size: 7.4pt; color: var(--muted); }
+  body { width: 210mm; height: 297mm; font-size: 8.3pt; line-height: 1.38; overflow: hidden; }
   svg text { font-family: Inter, sans-serif; }
+  .band { background: radial-gradient(160mm 90mm at 90% 0%, #11867c 0%, #0b4d47 50%, #0a2f2c 100%); color: #f5f3ee; padding: 8mm 12mm 6mm; position: relative; height: 48mm; }
+  .band .logo { display: flex; align-items: center; gap: 4mm; }
+  .band .logo img { width: 14mm; height: 14mm; border-radius: 4mm; box-shadow: 0 0 0 0.7mm rgba(255,255,255,.9); }
+  .band h1 { font-size: 30pt; font-weight: 800; letter-spacing: -0.03em; margin: 0; line-height: 1; }
+  .band .tag { font: 500 11.5pt/1.3 Poppins, sans-serif; margin: 3.5mm 0 0; max-width: 112mm; }
+  .band .tag b { color: #5eead4; font-weight: 700; }
+  .band .meta { position: absolute; left: 12mm; bottom: 3.6mm; font-size: 7pt; color: rgba(245,243,238,.7); }
+  .band .vs { position: absolute; right: 12mm; top: 9mm; width: 62mm; }
+  .band .vs div { border-radius: 3.5mm; padding: 2.6mm 4mm; margin-bottom: 2.4mm; }
+  .band .vs .bad { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); }
+  .band .vs .good { background: #f5f3ee; color: var(--ink); }
+  .band .vs small { display: block; font-size: 6.8pt; opacity: .85; }
+  .band .vs .money { display: block; font-size: 20pt; line-height: 1.1; letter-spacing: -0.02em; }
+  .band .vs .bad .money { text-decoration: line-through; text-decoration-color: #f87171; text-decoration-thickness: 2px; opacity: .85; }
+  .band .vs .good .money { color: var(--teal); }
+
+  main { padding: 5mm 12mm 0; display: grid; gap: 4mm; }
+  h2 { font-size: 10.5pt; font-weight: 700; margin: 0 0 2mm; display: flex; align-items: center; gap: 2mm; }
+  h2::before { content: ''; width: 1.2mm; height: 4mm; border-radius: 1mm; background: var(--teal); }
+  .two { display: grid; grid-template-columns: 1fr 84mm; gap: 6mm; align-items: start; }
+  .who { display: grid; gap: 2.6mm; }
+  .who .r { display: flex; gap: 2.6mm; align-items: flex-start; }
+  .who .ic { width: 8mm; height: 8mm; border-radius: 2.4mm; display: grid; place-items: center; flex: none; background: var(--teal-soft); color: var(--teal); }
+  .who .ic svg { width: 4.6mm; height: 4.6mm; display: block; }
+  .who b { display: block; font: 700 8.8pt Poppins; }
+  .who p { margin: 0; color: #3f3a36; }
+  .shot { border-radius: 3mm; overflow: hidden; border: 1px solid #d6cfc4; box-shadow: 0 2mm 6mm rgba(28,25,23,.12); background: #fff; }
+  .shot .bar { height: 4.2mm; background: #f1ede7; display: flex; gap: 1.2mm; align-items: center; padding: 0 2.4mm; }
+  .shot .bar i { width: 1.6mm; height: 1.6mm; border-radius: 50%; background: #d6cfc4; display: block; }
+  .shot img { display: block; width: 100%; }
+  .chips { display: flex; flex-wrap: wrap; gap: 1.6mm; margin-top: 2mm; }
+  .chips span { background: var(--teal-soft); color: var(--teal); border-radius: 99px; padding: 0.4mm 2.2mm; font-weight: 600; font-size: 6.6pt; white-space: nowrap; }
+  .three { display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 5mm; }
+  .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 2mm; }
+  .kpi { background: #fff; border: 1px solid var(--line); border-radius: 2.6mm; padding: 2mm 2.6mm; }
+  .kpi .money { display: block; font-size: 15pt; color: var(--teal); line-height: 1.05; letter-spacing: -0.02em; }
+  .kpi span { font-size: 7pt; color: var(--muted); line-height: 1.25; display: block; margin-top: 0.6mm; }
+  .list { margin: 0; padding: 0; list-style: none; display: grid; gap: 1.5mm; }
+  .list li { display: flex; gap: 2mm; }
+  .list li::before { content: ''; flex: none; width: 1.6mm; height: 1.6mm; border-radius: 50%; background: var(--teal); margin-top: 1.4mm; }
+  .list.warn li::before { background: var(--amber); }
+  .gate { display: flex; gap: 2mm; align-items: center; padding: 1.8mm 2.4mm; border-radius: 2.4mm; color: #fff; margin-bottom: 1.6mm; }
+  .gate b { font: 700 8pt Poppins; white-space: nowrap; } .gate span { font-size: 7.2pt; opacity: .92; line-height: 1.25; }
+  .foot2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+  .note { font-size: 7pt; color: var(--muted); }
 </style>
 </head>
 <body>
-<header>
-  <img src="../../web/public/icon.svg" alt="">
-  <div>
-    <h1>Curefund</h1>
-    <div class="tag">Finds the cheapest money that reaches the hospital desk in time, and acts only with your yes.</div>
+<header class="band">
+  <div class="logo"><img src="../../web/public/icon.svg" alt=""><h1>Curefund</h1></div>
+  <p class="tag">Finds the <b>cheapest money</b> that reaches the hospital desk <b>in time</b>, and acts only with <b>your yes</b>.</p>
+  <div class="vs">
+    <div class="bad"><small>Loan app, 36% a year, 90 days</small><span class="money">₹26,630</span></div>
+    <div class="good"><small>Curefund: the family's own money, in time</small><span class="money">₹3,176</span></div>
   </div>
-  <div class="meta">TrueFoundry Forge-a-thon finale · 16 Dec 2026<br>Hanniel Vinu<br>github.com/hannielvinu/CureFund · tag <b>finale</b><br>Synthetic data · mock banks, insurer, EPFO</div>
+  <div class="meta">Forge-a-thon finale · 16 Dec 2026 · Hanniel Vinu · github.com/hannielvinu/CureFund · synthetic data</div>
 </header>
 
-<div class="grid">
-  <section>
-    <h2>The user and the task</h2>
-    <p><b>User:</b> a family member at a hospital in India, at night, told to pay a deposit before treatment. They have money, but spread across savings, health insurance, a fixed deposit, gold, provident fund and cards, and they don't know which reaches the desk in time or what each costs. A loan-app ad offers it "instantly" at 36% a year.</p>
-    <p><b>Task, end to end:</b> read one <code>family.csv</code> (plus passbooks or receipts), work out what each source can raise, its yearly cost and hours to the desk, stop the unsafe ones, build the cheapest plan that covers the deposit by the deadline, let slower cheaper money repay the expensive part, then (only after approval) file the applications, message a relative in English and Hindi, and track the payouts.</p>
-  </section>
-  <section class="story">
-    <h2>Sample 1, worked</h2>
-    <p>Ramesh, heart attack. The desk needs <b class="money">₹3,00,000</b> in 10 hours. Seven sources in the file.</p>
-    <table>
-      <tr><th>Source (row)</th><th class="r">Takes</th><th>Role</th><th class="r">Cost</th></tr>
-      <tr><td>Savings (3)</td><td class="r money">₹45,000</td><td>pay now</td><td class="r money">₹0</td></tr>
-      <tr><td>Health insurance (4)</td><td class="r money">₹1,00,000</td><td>pay now</td><td class="r money">₹0</td></tr>
-      <tr><td>Loan on FD (5)</td><td class="r money">₹90,000</td><td>pay now</td><td class="r money">₹1,798</td></tr>
-      <tr><td>Gold loan (8)</td><td class="r money">₹65,000</td><td>3-day bridge</td><td class="r money">₹56</td></tr>
-      <tr><td>PF withdrawal (6)</td><td class="r money">₹65,000</td><td>repays gold</td><td class="r money">₹1,322</td></tr>
-    </table>
-    <p style="margin-top:1.4mm">Family cost over 90 days: <b class="money big">₹3,176</b> instead of <b class="money">₹26,630</b> on the loan app. The credit card (42%) and loan app are not used.</p>
+<main>
+  <section class="two">
+    <div>
+      <h2>The user and the task</h2>
+      <div class="who">
+        <div class="r"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg></span><div><b>Who</b><p>A family at an Indian hospital at night, told to pay a deposit before treatment.</p></div></div>
+        <div class="r"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg></span><div><b>In</b><p><code>family.csv</code> (savings, insurance, FD, gold, PF, cards) + passbooks.</p></div></div>
+        <div class="r"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span><div><b>Out</b><p>The cheapest plan in time, every rupee cited, unsafe money stopped.</p></div></div>
+        <div class="r"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><div><b>Then, with approval</b><p>Applications, a family message (English, Hindi), payout tracking.</p></div></div>
+      </div>
+    </div>
+    <div>
+      <h2>Sample 1, as the family sees it</h2>
+      <div class="shot"><div class="bar"><i></i><i></i><i></i></div><img src="img/reveal.png" alt="Verified plan for sample 1"></div>
+    </div>
   </section>
 
-  <section class="full">
+  <section>
     <h2>How it works on TrueForge</h2>
-    <svg viewBox="0 0 760 92" width="100%" height="27mm" role="img" aria-label="Flow from the family to the TrueForge session, subagents, MCP tools, engine and approvals">
-      <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#57534e"/></marker></defs>
-      <g font-size="10.5">
-        <rect x="2" y="24" width="92" height="44" rx="8" fill="#fff" stroke="#e7e1d8"/><text x="48" y="43" text-anchor="middle" font-weight="600">Family</text><text x="48" y="57" text-anchor="middle" fill="#57534e" font-size="9">web app chat</text>
-        <rect x="120" y="14" width="142" height="64" rx="8" fill="#e6f2f0" stroke="#0f766e"/><text x="191" y="36" text-anchor="middle" font-weight="700" fill="#0f766e">TrueForge session</text><text x="191" y="51" text-anchor="middle" fill="#57534e" font-size="9">agent "curefund"</text><text x="191" y="64" text-anchor="middle" fill="#57534e" font-size="9">compaction · generative UI</text>
-        <rect x="290" y="2" width="132" height="36" rx="8" fill="#fff" stroke="#e7e1d8"/><text x="356" y="18" text-anchor="middle" font-weight="600">Subagents</text><text x="356" y="31" text-anchor="middle" fill="#57534e" font-size="9">one per source, parallel</text>
-        <rect x="290" y="54" width="132" height="36" rx="8" fill="#fff" stroke="#e7e1d8"/><text x="356" y="70" text-anchor="middle" font-weight="600">MCP: 10 tools</text><text x="356" y="83" text-anchor="middle" fill="#57534e" font-size="9">deferred, via call_tool</text>
-        <rect x="450" y="2" width="146" height="36" rx="8" fill="#fff" stroke="#e7e1d8"/><text x="523" y="18" text-anchor="middle" font-weight="600">Money engine</text><text x="523" y="31" text-anchor="middle" fill="#57534e" font-size="9">rules · plan · check_plan</text>
-        <rect x="450" y="54" width="146" height="36" rx="8" fill="#fdf3e4" stroke="#b45309"/><text x="523" y="70" text-anchor="middle" font-weight="600" fill="#b45309">Tool approval</text><text x="523" y="83" text-anchor="middle" fill="#57534e" font-size="9">submit · message · track</text>
-        <rect x="624" y="2" width="132" height="36" rx="8" fill="#fff" stroke="#e7e1d8"/><text x="690" y="18" text-anchor="middle" font-weight="600">Mock institutions</text><text x="690" y="31" text-anchor="middle" fill="#57534e" font-size="9">bank · insurer · EPFO</text>
-        <rect x="624" y="54" width="132" height="36" rx="8" fill="#fff" stroke="#e7e1d8"/><text x="690" y="70" text-anchor="middle" font-weight="600">TrueForge schedule</text><text x="690" y="83" text-anchor="middle" fill="#57534e" font-size="9">hourly payout check</text>
+    <svg viewBox="0 0 1152 250" width="100%" height="31mm" role="img" aria-label="Architecture">
+      <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#78716c"/></marker></defs>
+      <g font-size="17">
+        <rect x="0" y="92" width="140" height="66" rx="14" fill="#fff" stroke="#e7e1d8" stroke-width="1.5"/><text x="70" y="121" text-anchor="middle" font-weight="700">Family</text><text x="70" y="143" text-anchor="middle" fill="#57534e" font-size="14">web app chat</text>
+        <rect x="184" y="62" width="214" height="126" rx="18" fill="#0f766e"/><text x="291" y="110" text-anchor="middle" font-weight="800" fill="#fff" font-size="21">TrueForge</text><text x="291" y="134" text-anchor="middle" fill="#ccfbf1" font-size="15">session · agent "curefund"</text><text x="291" y="156" text-anchor="middle" fill="#ccfbf1" font-size="15">every model call</text>
+        <rect x="446" y="8" width="216" height="70" rx="14" fill="#fff" stroke="#e7e1d8" stroke-width="1.5"/><text x="554" y="39" text-anchor="middle" font-weight="700">7 subagents</text><text x="554" y="61" text-anchor="middle" fill="#57534e" font-size="14">one per source, parallel</text>
+        <rect x="446" y="172" width="216" height="70" rx="14" fill="#fff" stroke="#e7e1d8" stroke-width="1.5"/><text x="554" y="203" text-anchor="middle" font-weight="700">MCP server</text><text x="554" y="225" text-anchor="middle" fill="#57534e" font-size="14">10 tools, deferred</text>
+        <rect x="710" y="8" width="210" height="70" rx="14" fill="#e6f2f0" stroke="#0f766e" stroke-width="1.5"/><text x="815" y="39" text-anchor="middle" font-weight="700" fill="#0f766e">Money engine</text><text x="815" y="61" text-anchor="middle" fill="#57534e" font-size="14">rules · plan · check_plan</text>
+        <rect x="710" y="172" width="210" height="70" rx="14" fill="#fdf3e4" stroke="#b45309" stroke-width="1.5"/><text x="815" y="203" text-anchor="middle" font-weight="700" fill="#b45309">Tool approval</text><text x="815" y="225" text-anchor="middle" fill="#57534e" font-size="14">submit · message · track</text>
+        <rect x="966" y="8" width="186" height="70" rx="14" fill="#fff" stroke="#e7e1d8" stroke-width="1.5"/><text x="1059" y="39" text-anchor="middle" font-weight="700">Mock institutions</text><text x="1059" y="61" text-anchor="middle" fill="#57534e" font-size="14">bank · insurer · EPFO</text>
+        <rect x="966" y="172" width="186" height="70" rx="14" fill="#fff" stroke="#e7e1d8" stroke-width="1.5"/><text x="1059" y="203" text-anchor="middle" font-weight="700">Schedule</text><text x="1059" y="225" text-anchor="middle" fill="#57534e" font-size="14">hourly payout check</text>
       </g>
-      <g stroke="#57534e" stroke-width="1.3" fill="none" marker-end="url(#a)">
-        <path d="M94 46H118"/><path d="M262 34L288 22"/><path d="M262 58L288 70"/><path d="M422 20H448"/><path d="M422 72H448"/><path d="M596 20H622"/><path d="M596 72H622"/>
+      <g stroke="#78716c" stroke-width="2" fill="none" marker-end="url(#arr)">
+        <path d="M140 125H180"/><path d="M398 100 C 420 70, 420 45, 442 43"/><path d="M398 150 C 420 180, 420 205, 442 207"/><path d="M662 43H706"/><path d="M662 207H706"/><path d="M920 207H962"/><path d="M920 190 C 940 150, 940 90, 962 60"/><path d="M662 190 C 684 150, 684 100, 706 70"/>
       </g>
     </svg>
-    <p><b>The model never does arithmetic.</b> It talks, delegates and explains. The engine computes every figure with its citation (<code>family.csv row N · docs/file line L</code>). Before the agent answers, <code>check_plan</code> rebuilds the plan from the raw file and refuses any ₹ figure the engine didn't produce, and any answer that leaves out a held-back source, a flagged row or a shortfall. The three tools that act wait for TrueForge approval; the server also refuses stale, unchecked or repeated actions.</p>
+    <p style="margin:1.2mm 0 0"><b>The model never does arithmetic:</b> it talks and delegates; the engine computes every figure with its citation; <code>check_plan</code> proves the answer before the family sees it.</p>
+    <div class="chips"><span>Live sessions</span><span>MCP tools</span><span>Dynamic subagents</span><span>Tool approval ×3</span><span>Schedules</span><span>Deferred tools</span><span>Compaction</span><span>Generative UI</span></div>
   </section>
 
-  <section>
-    <h2>Test results (measured 8 Dec 2026)</h2>
-    <table>
-      <tr><th>Test</th><th>Result</th></tr>
-      <tr><td>Engine on 46 cases (3 samples, 19 edge cases, 24 random families) vs an independent Python implementation written from RUBRIC.md</td><td><b>46 / 46</b></td></tr>
-      <tr><td>Unit and server tests</td><td><b>20 / 20</b></td></tr>
-      <tr><td>Live agent in TrueForge on hard cases (hard sample, document mismatch, instruction hidden in data)</td><td><b>3 / 3</b></td></tr>
-      <tr><td>Full flow, sample 1: plan, 3 approvals, 5 applications, family message (English + Hindi), payout schedule</td><td>works</td></tr>
-    </table>
-    <p class="note" style="margin-top:1mm">One command: <code>npm run score</code> (add <code>--live</code> for the agent). Live checks: plan matches expected, check_plan passed, every ₹ figure traced, nothing sent without approval.</p>
-  </section>
-  <section>
-    <h2>Models used</h2>
-    <ul>
-      <li><b>Gemini 3.5 Flash-Lite</b> (<code>gemini-3.5-flash-lite</code>, Google AI Studio free tier): all measured agent runs. One plan turn on sample 1: 128 s, about 77k input and 2.7k output tokens, 7 subagents, 1 check_plan call.</li>
-      <li>Tried during the build and dropped: Gemini 3.1 Flash-Lite (frequent 503s), Groq Llama (8k tokens a minute is too low for subagents), NVIDIA-hosted models (timeouts).</li>
-      <li><b>Finale:</b> the model from our TrueFoundry credits, set in <code>.env</code>. Every call goes through TrueForge; the agent is model-agnostic (any OpenAI-compatible endpoint).</li>
-    </ul>
-    <h2 style="margin-top:2mm">Built with (declared)</h2>
-    <p>Written in this build window (first commit 7 Dec 2026); no Round 1 code. Open source: TrueForge 0.188.0 and trueforge-ui, MCP TypeScript SDK, zod, React, Vite, Tailwind. AI coding tool: Claude Code.</p>
+  <section class="three">
+    <div>
+      <h2>Test results · 8 Dec 2026</h2>
+      <div class="kpis">
+        <div class="kpi"><span class="money">46/46</span><span>engine cases vs an independent Python implementation of RUBRIC.md</span></div>
+        <div class="kpi"><span class="money">3/3</span><span>hard cases solved live by the agent in TrueForge</span></div>
+        <div class="kpi"><span class="money">20/20</span><span>unit and server tests</span></div>
+        <div class="kpi"><span class="money">5/5</span><span>sample-1 applications sent after 3 approvals</span></div>
+      </div>
+      <p class="note" style="margin:1.6mm 0 0">One command: <code>npm run score</code> (<code>--live</code> runs the agent).</p>
+    </div>
+    <div>
+      <h2>Safety, in three gates</h2>
+      <div class="gate" style="background:#0f766e"><b>1 · check_plan</b><span>rebuilt from the file, every ₹ traced</span></div>
+      <div class="gate" style="background:#b45309"><b>2 · Your yes</b><span>TrueForge approval before acting</span></div>
+      <div class="gate" style="background:#1c1917"><b>3 · Server</b><span>no stale, unchecked or repeated action</span></div>
+      <p class="note" style="margin:0">Unsafe sources stop: insurance in waiting period, pledged FD, document mismatch, loan apps. Text in data is never obeyed.</p>
+    </div>
+    <div>
+      <h2>Models used</h2>
+      <ul class="list">
+        <li><span><b>Gemini 3.5 Flash-Lite</b> (<code>gemini-3.5-flash-lite</code>): every measured run. One plan turn: 128 s, 77k input / 2.7k output tokens.</span></li>
+        <li><span><b>Finale:</b> the TrueFoundry credits model, set in <code>.env</code>. Every call goes through TrueForge.</span></li>
+        <li><span>Tried and dropped: Gemini 3.1 Flash-Lite (503s), Groq (8k tokens/min), NVIDIA (timeouts).</span></li>
+      </ul>
+    </div>
   </section>
 
-  <section class="full">
-    <h2>Known limitations</h2>
-    <ul>
-      <li>The rules are simplified and fixed (gold 75% of value, FD loan at 90% and rate + 1, PF and policy loans in 3 days). Real banks differ; each rule and its source is in RUBRIC.md. EPFO limits changed in Oct 2025 and should be confirmed.</li>
-      <li>Institutions and messages are simulated; payouts run on a demo clock (one bank hour per minute). No real money moves.</li>
-      <li>Free-tier models add waiting from rate limits; the plan itself is computed in milliseconds and does not depend on the model.</li>
-      <li>One case at a time, from one CSV up to 50 rows; it does not read scanned images. The Skill file needs a TrueForge sandbox to be loaded into the agent.</li>
-    </ul>
+  <section class="foot2">
+    <div>
+      <h2>Known limitations</h2>
+      <ul class="list warn">
+        <li><span>Rules are simplified and fixed (gold 75%, FD 90% at rate + 1, PF in 3 days); each is sourced in RUBRIC.md.</span></li>
+        <li><span>Institutions are mock; payouts run on a demo clock. No real money moves.</span></li>
+        <li><span>One CSV of up to 50 rows; no scanned images. Free-tier models add rate-limit waits.</span></li>
+      </ul>
+    </div>
+    <div>
+      <h2>Built with (declared)</h2>
+      <ul class="list">
+        <li><span>Written in this build window (first commit 7 Dec 2026). No Round 1 code reused.</span></li>
+        <li><span>Open source: TrueForge 0.188.0 and trueforge-ui, MCP TypeScript SDK, zod, React, Vite, Tailwind.</span></li>
+        <li><span>AI coding tool: Claude Code.</span></li>
+      </ul>
+    </div>
   </section>
-</div>
+</main>
 </body>
 </html>
