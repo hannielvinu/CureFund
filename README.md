@@ -38,7 +38,7 @@ Other ways in:
 
 ```bash
 npm run ask -- --case sample-2-hard "Please make the plan."   # a TrueForge session from the terminal
-npm test                                                       # 20 unit and server tests
+npm test                                                       # 22 unit and server tests
 npm run score                                                  # the engine on all 46 cases
 npm run score -- --live --limit 5                              # the agent in TrueForge, plan only
 ```
@@ -89,7 +89,7 @@ Measured on 8 Dec 2026. Commands to reproduce are next to each line.
 | What | Result | Reproduce |
 |---|---|---|
 | Engine on all cases (3 samples + 19 edge cases + 24 random families) | **46 / 46** match the answers of an independent Python implementation written from RUBRIC.md alone | `npm run score` |
-| Unit and server tests | **20 / 20** | `npm test` |
+| Unit and server tests | **22 / 22** | `npm test` |
 | Live agent in TrueForge, plan only (hard sample, document mismatch, injected instruction) | **3 / 3** correct plans, checked, every figure traced, held-back sources named, nothing sent | `npm run score -- --live --only sample-2-hard,e06-doc-amount-mismatch,e09-instruction-in-data` |
 | Full flow in the web app (sample 1): plan → 3 approvals → 5 applications, Hindi + English message, payout schedule | works end to end | see [Demo](#demo) |
 | One plan turn, sample 1 (7 parallel subagents) | 128 s and about 77k input / 2.7k output tokens on a free-tier Gemini Flash-Lite; one `check_plan` call | `npm run ask -- --case sample-1-normal "Please help"` |
