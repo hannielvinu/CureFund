@@ -91,3 +91,19 @@ h1, h2, h3, .display { font-family: Poppins, Inter, sans-serif; letter-spacing: 
 @media (prefers-reduced-motion: reduce) {
   .tile-in, .pulse, .step-active .step-dot { animation: none; }
 }
+
+/* "Type it in" form */
+.ff-h { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; margin: 26px 0 12px; }
+.ff-n { width: 28px; height: 28px; border-radius: 50%; background: var(--teal); color: #fff; display: grid; place-items: center; font-size: 14px; flex: none; }
+.ff-field { display: flex; flex-direction: column; gap: 5px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.ff-field input { font: 500 16px/1.3 inherit; color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: #fff; min-width: 0; }
+.ff-field input:focus { outline: 3px solid color-mix(in srgb, var(--teal) 35%, transparent); border-color: var(--teal); }
+.ff-add { padding: 8px 12px; font-size: 14px; }
+.ff-row { border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: #fcfbf8; }
+.ff-row-warn { border-color: color-mix(in srgb, var(--red) 35%, var(--line)); background: var(--red-soft); }
+.ff-row-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 16px; }
+.ff-x { margin-left: auto; border: 0; background: none; color: var(--muted); font-weight: 600; cursor: pointer; text-decoration: underline; }
+.ff-check { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; align-self: end; padding-bottom: 10px; }
+.ff-check input { width: 18px; height: 18px; accent-color: var(--teal); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.ff-overlay { position: fixed; inset: 0; z-index: 60; overflow-y: auto; background: var(--bg); padding: 24px 16px 40px; }

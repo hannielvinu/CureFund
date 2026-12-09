@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { TrueForgeUI } from '@truefoundry/trueforge-ui';
 import { Markdown } from './markdown';
+import { FamilyForm } from './FamilyForm';
 import { Icon, RaceTimeline, Stepper, TrustIcon } from './visuals';
 
 // ---- Types: what the Curefund server's /api/state returns -----------------------------------------
@@ -149,7 +150,16 @@ function Header() {
 function CaseCard({ state, onLoad }: { state: State | null; onLoad: (b: object) => Promise<void> }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [drag, setDrag] = useState(false);
+  const [typing, setTyping] = useState(false);
   const need = state?.parsed?.need;
+
+  if (typing) return (
+    <div className="ff-overlay" role="dialog" aria-modal="true" aria-label="Type in your family's money">
+      <div className="mx-auto max-w-[1100px]">
+        <FamilyForm onCancel={() => setTyping(false)} onDone={async csv => { await onLoad({ name: 'my-family', csv, docs: {} }); setTyping(false); window.scrollTo({ top: 0 }); }} />
+      </div>
+    </div>
+  );
 
   const readFiles = async (files: FileList | File[]) => {
     const list = [...files];
@@ -171,6 +181,7 @@ function CaseCard({ state, onLoad }: { state: State | null; onLoad: (b: object) 
         </div>
         <div className="flex flex-wrap gap-2">
           {SAMPLES.map(s => <button key={s.name} className="btn" aria-pressed={state?.case === s.name} onClick={() => onLoad({ name: s.name })}>{s.title}</button>)}
+          <button className="btn" onClick={() => setTyping(true)}>Type in my family's money</button>
           <button className="btn" onClick={() => fileRef.current?.click()}>Use my own file</button>
           <input ref={fileRef} type="file" multiple accept=".csv,.txt" hidden onChange={e => e.target.files && readFiles(e.target.files)} />
         </div>
@@ -182,7 +193,11 @@ function CaseCard({ state, onLoad }: { state: State | null; onLoad: (b: object) 
       <h1 className="m-0 max-w-[820px] text-[30px] font-bold leading-tight sm:text-[40px]">Someone you love is in hospital, and the desk wants a deposit before treatment.</h1>
       <p className="mt-3 max-w-[720px] text-[18px] text-[var(--muted)]">Curefund looks at everything your family has (savings, insurance, deposits, gold, provident fund, cards) and finds the cheapest money that reaches the hospital in time. No loan apps. Nothing is sent without your yes.</p>
       {state?.parsed?.needProblem && <p className="mt-3 text-[var(--red)]">This file can't be planned: {state.parsed.needProblem}</p>}
-      <div className="mt-6 grid gap-3 sm:grid-cols-3">
+      <div className="mt-6 flex flex-wrap items-center gap-3">
+        <button className="btn btn-primary px-6 py-3 text-[17px]" onClick={() => setTyping(true)}>Type in what your family has</button>
+        <span className="text-[15px] text-[var(--muted)]">two minutes, no spreadsheet needed · or try a sample family:</span>
+      </div>
+      <div className="mt-3 grid gap-3 sm:grid-cols-3">
         {SAMPLES.map(s => (
           <button key={s.name} className="btn flex-col items-start p-4 text-left" onClick={() => onLoad({ name: s.name })}>
             <span className="text-[16px]">{s.title}</span><span className="text-[14px] font-normal text-[var(--muted)]">{s.line}</span>
