@@ -60,11 +60,13 @@ npm start
 
 `npm start` runs everything: the Curefund server (MCP tools, mock institutions, the web app) on **http://127.0.0.1:8794**, a pinned TrueForge (`@truefoundry/trueforge@0.188.0`) on http://127.0.0.1:8790, and loads the `curefund` agent into it. Ctrl+C stops it all.
 
+In the app, a family with no spreadsheet presses **Type in what your family has**: the hospital's deposit and deadline, then one tap per kind of money (savings, insurance, FD, gold, PF, card, life policy, a loan-app offer). The form writes the same `family.csv` and goes through the same parser and checks as an upload, and it can save the file too.
+
 Other ways in:
 
 ```bash
 npm run ask -- --case sample-2-hard "Please make the plan."   # a TrueForge session from the terminal
-npm test                                                       # 23 unit and server tests
+npm test                                                       # 25 unit and server tests
 npm run score                                                  # the engine on all 46 cases
 npm run score -- --live --limit 5                              # the agent in TrueForge, plan only
 ```
@@ -115,7 +117,7 @@ Measured on 8 Dec 2026. Commands to reproduce are next to each line.
 | What | Result | Reproduce |
 |---|---|---|
 | Engine on all cases (3 samples + 19 edge cases + 24 random families) | **46 / 46** match the answers of an independent Python implementation written from RUBRIC.md alone | `npm run score` |
-| Unit and server tests | **23 / 23** | `npm test` |
+| Unit and server tests | **25 / 25** | `npm test` |
 | **Live agent in TrueForge on every case**, plan only, Claude Haiku 5.5 via the TrueFoundry AI Gateway | **46 / 46** correct plans, checked, every figure traced, held-back sources named, nothing sent. 737 s in total (about 16 s a case), **$0.30 for all 46** as billed by the gateway | `npm run score -- --live` |
 | Live agent on an unseen spreadsheet export (Excel headers, `16/12/2026` dates, `8h` deadline, pledged FD, duplicate row): [test/fixtures/spreadsheet-export.csv](test/fixtures/spreadsheet-export.csv) | correct plan line for line (₹2,595 vs ₹27,616), 6 parallel sub-agents (the duplicate row gets none), checked, 23 s, $0.011 | upload it in the app, type "Please help" |
 | Full flow in the web app (sample 1): plan → 3 approvals → 5 applications, Hindi + English message, payout schedule | works end to end | see [Demo](#demo) |
