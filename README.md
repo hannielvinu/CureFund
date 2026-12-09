@@ -16,6 +16,26 @@ A TrueForge finance agent. It reads one file of what a family has (savings, heal
 
 All people, banks and amounts in this repo are synthetic. Banks, insurer, EPFO and the message outbox are simulated; no real money moves.
 
+## Why Curefund, and not what exists
+
+About 40 crore Indians have no health cover ([NITI Aayog, 2021](https://www.niti.gov.in/sites/default/files/2021-10/HealthInsurance-forIndiasMissingMiddle_28-10-2021.pdf)), and 39.4% of health spending is paid out of pocket ([National Health Accounts 2021-22](https://pib.gov.in/PressReleasePage.aspx?PRID=2058791)). Many of these families do have money: savings, gold, a deposit, provident fund. What they lack at 2 a.m. is the hours and the rules to line it up.
+
+| What a family does today | Where it fails when the deposit is due in hours |
+|---|---|
+| Phone relatives, visit branches | Slow; the cheapest money is often missed |
+| The bank's own medical loan | One bank, its own rate; it won't point to cheaper money elsewhere |
+| Hospital EMI with one lender | One loan; not the family's own, cheaper money |
+| Crowdfunding | Takes days; right for families with nothing, not for families with money in the wrong place |
+| Instant loan app | Fast, about 36% a year, and some harass the borrower's contacts |
+| A calculator or a chatbot | Needs someone who knows eight sets of rules; a chatbot cites nothing and can't apply |
+
+Curefund lines up the family's **own** sources against the hospital's clock, proves every rupee from the file, and acts only with their yes.
+
+- **Who pays:** never the family in an emergency. A hospital billing or help desk runs it, because a deposit that arrives in hours means fewer delayed admissions and unpaid bills.
+- **Cost:** under ₹1 a plan ($0.0066, measured).
+- **Fairness:** no lender can pay for a place in the plan. The order is by cost alone, and the rules are public in [RUBRIC.md](RUBRIC.md).
+- **The real version:** reads balances through India's consent-based Account Aggregator network instead of a typed file.
+
 ## Demo
 
 [![Curefund's verified plan for sample 1: ₹3,00,000 reaches the hospital in time for ₹3,176](docs/src/img/reveal.png)](docs/demo.mp4)
@@ -134,7 +154,9 @@ At $0.0066 a case on average, the team's $50 of credits covers about 7,500 plans
 
 - The rules are simplified and fixed (for example 75% on gold, 3 days for PF). Real banks differ; RUBRIC.md states each rule and where it comes from.
 - Banks, insurer, EPFO and messages are simulated. Payouts run on a demo clock (`DEMO_TIME_SCALE=60`: one bank hour passes in a minute).
-- The model can be slow on free tiers; the plan itself is computed deterministically in milliseconds.
+- Arrival times are fixed per source type (gold loan 2 h, PF 72 h). Branch opening hours and bank holidays are not modelled yet.
+- Curefund sees only the sources in the file. It flags a passbook that disagrees with the file, but it cannot detect a perfect forgery; reading balances through Account Aggregator would close both gaps.
+- On a free-tier model a plan takes about 2 minutes; on the TrueFoundry gateway about 16 s. The plan itself is computed deterministically in milliseconds.
 - The Skill needs a TrueForge sandbox to be loaded, which TrueForge's local mode supports on macOS and on Linux with bubblewrap.
 
 ## Licence and tools
