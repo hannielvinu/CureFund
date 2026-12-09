@@ -3,6 +3,7 @@ import * as assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { parseFamilyCsv, buildPlan, summarize, planInvariants, numberGuard, recheck, deskSheet, familyMessage, parseAmount } from '../src/engine';
+import { familyCsvFromForm, csvField } from '../src/engine/form';
 
 const root = path.resolve(__dirname, '..', '..');
 const load = (name: string) => fs.readFileSync(path.join(root, 'cases', name, 'family.csv'), 'utf8');
@@ -225,4 +226,41 @@ test('a spreadsheet export (Excel headers, CRLF, day-first dates) gets the hand-
   ]);
   assert.equal(p.assessed.find(a => a.id === 'A3')?.stop?.code, 'FD_ALREADY_PLEDGED');
   assert.deepEqual(p.problems.map(x => [x.row, x.code]), [[9, 'DUPLICATE']]);
+});
+
+test('the type-it-in form writes a file that plans exactly like sample 1', () => {
+  const csv = familyCsvFromForm(
+    { patient: 'Ramesh Kulkarni', hospital: 'City Care Hospital, Pune', amount: '3,00,000', hours: '10', admission: '16/12/2026' },
+    [
+      { type: 'savings', holder: 'Meena Kulkarni', institution: 'State Bank of India', amount: '45000', ratePct: '' },
+      { type: 'health_insurance', holder: 'Ramesh Kulkarni', institution: 'Star Health', amount: '1 lakh', ratePct: '', coverStart: '2023-04-01', waitingDays: '30' },
+      { type: 'fd', holder: 'Ramesh Kulkarni', institution: 'HDFC Bank', amount: '100000', ratePct: '7.1', pledged: false },
+      { type: 'pf', holder: 'Meena Kulkarni', institution: 'EPFO', amount: '1,20,000', ratePct: '8.25' },
+      { type: 'credit_card', holder: 'Meena Kulkarni', institution: 'ICICI Bank', amount: '150000', ratePct: '42' },
+      { type: 'gold', holder: 'Sunita Kulkarni', institution: 'Muthoot Finance', amount: '160000', ratePct: '10.5' },
+      { type: 'loan_app', holder: 'Meena Kulkarni', institution: 'QuickCash app', amount: '300000', ratePct: '36' },
+    ],
+  );
+  const fromForm = buildPlan(parseFamilyCsv(csv));
+  const sample = buildPlan(parseFamilyCsv(fs.readFileSync(path.join(root, 'cases', 'sample-1-normal', 'family.csv'), 'utf8')));
+  assert.equal(fromForm.status, 'ok');
+  assert.equal(fromForm.familyCost, sample.familyCost);
+  assert.equal(fromForm.loanAppCost, sample.loanAppCost);
+  assert.deepEqual(fromForm.allocations.map(a => [a.role, a.amount, a.cost]), sample.allocations.map(a => [a.role, a.amount, a.cost]));
+  assert.deepEqual(fromForm.problems, []);
+});
+
+test('the form keeps commas and quotes inside one field, and a pledged FD is stopped', () => {
+  assert.equal(csvField('City Care, Pune'), '"City Care, Pune"');
+  assert.equal(csvField('Say "hi"'), '"Say ""hi"""');
+  const csv = familyCsvFromForm(
+    { patient: 'A; B=C', hospital: 'X', amount: '50000', hours: '6h', admission: '2026-12-16' },
+    [{ type: 'fd', holder: 'A', institution: 'Bank, Main Rd', amount: '100000', ratePct: '7', pledged: true }, { type: 'savings', holder: 'A', institution: 'Y', amount: '60000', ratePct: '' }],
+  );
+  const parsed = parseFamilyCsv(csv);
+  assert.equal(parsed.need?.patient, 'A B C');
+  assert.equal(parsed.sources[0].institution, 'Bank, Main Rd');
+  const p = buildPlan(parsed);
+  assert.equal(p.status, 'ok');
+  assert.equal(p.assessed.find(a => a.type === 'fd')?.stop?.code, 'FD_ALREADY_PLEDGED');
 });
