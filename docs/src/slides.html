@@ -81,6 +81,17 @@
   .judge .st .n { width: 32px; height: 32px; border-radius: 50%; background: var(--teal); color: #fff; font: 700 15px Poppins; display: grid; place-items: center; flex: none; }
   .judge .st p { margin: 0; font-size: 15px; line-height: 1.3; } .judge .st p b { display: block; font: 700 15.5px Poppins; }
   .judge .ar { color: var(--teal); font-size: 22px; font-weight: 700; }
+  .today { display: flex; gap: 10px; align-items: stretch; margin-top: 14px; font-family: Inter, sans-serif; }
+  .today .lab { font: 700 13px Inter; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; }
+  .today .alt { flex: 1; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; font-size: 13.5px; color: var(--muted); line-height: 1.3; }
+  .today .alt b { display: block; font: 700 15px Poppins; color: var(--ink); margin-bottom: 2px; }
+  .today .us { flex: 1.25; background: var(--teal); border-color: var(--teal); color: #e6f2f0; }
+  .today .us b { color: #fff; }
+  .stat { font: 600 15px Inter; color: var(--muted); margin: 10px 0 0; }
+  .stat b { color: var(--ink); }
+  .pays { display: flex; gap: 10px; margin-top: 16px; font-family: Inter, sans-serif; }
+  .pays div { flex: 1; border-radius: 14px; padding: 10px 14px; background: #fff; border: 1px solid var(--line); font-size: 13.5px; color: var(--muted); line-height: 1.3; }
+  .pays b { display: block; font: 700 15px Inter; color: var(--ink); }
   .close { margin-top: auto; margin-bottom: 18px; font: 700 28px/1.25 Poppins; color: var(--ink); }
   .close em { font-style: normal; color: var(--teal); }
 </style>
@@ -132,8 +143,8 @@
       <div class="pt"><span class="ic t-red"><svg viewBox="0 0 24 24"><use href="#i-fire"/></svg></span><span>The fastest money is the <b>dearest</b>: cards 42%, loan apps 36%.</span></div>
       <div class="pt"><span class="ic t-green"><svg viewBox="0 0 24 24"><use href="#i-loop"/></svg></span><span>Cheap slow money (PF) can still <b>repay</b> the dear part days later.</span></div>
     </div>
-    <div style="flex:1.22">
-      <svg viewBox="0 0 640 440" width="100%" role="img" aria-label="Sample 1: hours to the desk against yearly cost">
+    <div style="flex:1.22; min-height:0; display:flex">
+      <svg viewBox="0 0 640 440" width="100%" height="100%" role="img" aria-label="Sample 1: hours to the desk against yearly cost">
         <g font-size="13" fill="#57534e">
           <rect x="80" y="30" width="300" height="350" rx="10" fill="#0f766e" opacity="0.07"/>
           <g stroke="#ece6dc"><line x1="80" y1="303" x2="620" y2="303"/><line x1="80" y1="225" x2="620" y2="225"/><line x1="80" y1="147" x2="620" y2="147"/><line x1="80" y1="69" x2="620" y2="69"/></g>
@@ -160,6 +171,15 @@
       </svg>
     </div>
   </div>
+  <div class="today">
+    <div class="lab">Today</div>
+    <div class="alt"><b>Phone calls, branch visits</b>slow, and the cheapest money is missed</div>
+    <div class="alt"><b>The bank's own loan</b>one bank, its own rate</div>
+    <div class="alt"><b>Crowdfunding</b>takes days, made for families with nothing</div>
+    <div class="alt"><b>Instant loan app</b>fast, about 36% a year, some harass contacts</div>
+    <div class="alt us"><b>Curefund</b>the family's own money, lined up against the clock, proven</div>
+  </div>
+  <p class="stat"><b>40 crore Indians</b> have no health cover (NITI Aayog, 2021) &middot; <b>39%</b> of health spending is paid out of pocket (National Health Accounts 2021-22)</p>
   <div class="brandmark"><img src="../../web/public/icon.svg" alt="">Curefund</div><div class="num">2</div>
 </section>
 
@@ -264,6 +284,12 @@
     <div class="st"><span class="n">2</span><p><b>Change it</b>amounts, deadline, a pledged FD</p></div><span class="ar"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
     <div class="st"><span class="n">3</span><p><b>Solve by hand</b>RUBRIC.md, worked example</p></div><span class="ar"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
     <div class="st"><span class="n">4</span><p><b>Run and compare</b>"Please help", approve</p></div>
+  </div>
+  <div class="pays">
+    <div><b>Families pay nothing</b>never charged in an emergency</div>
+    <div><b>Hospitals pay</b>deposits arrive in hours, fewer delayed admissions and unpaid bills</div>
+    <div><b>Under &#8377;1 a plan</b>$0.0066 measured on the TrueFoundry gateway</div>
+    <div><b>No lender buys a rank</b>the order is by cost only, and the rules are public</div>
   </div>
   <p class="close">No family should pay 36% for lack of time to think.<br><em>Curefund thinks, proves every rupee, and waits for their yes.</em></p>
   <div class="brandmark"><img src="../../web/public/icon.svg" alt="">Curefund</div><div class="num">6</div>
