@@ -4,7 +4,7 @@
 //   npm run setup -- --break    primary endpoint made unreachable on purpose (to show a safe failure)
 import fs from 'node:fs';
 import path from 'node:path';
-import { root, env, TRUEFORGE_URL, CUREFUND_URL } from './env.mjs';
+import { root, env, TRUEFORGE_URL, CUREFUND_URL, curefundToken } from './env.mjs';
 
 const RELAY = `http://127.0.0.1:${env('CUREFUND_RELAY_PORT', '8792')}`;
 const UPSTREAMS = { 'generativelanguage.googleapis.com': 'gemini', 'api.groq.com': 'groq', 'api.openai.com': 'openai', 'openrouter.ai': 'openrouter', 'integrate.api.nvidia.com': 'nvidia', [process.env.TRUEFOUNDRY_HOST || 'iitb-trueforge.truefoundry.cloud']: 'truefoundry' };
@@ -60,7 +60,7 @@ export async function setup({ backup = false, breakPrimary = false, quiet = fals
   if (!model) throw new Error(`TrueForge did not list the model. Models: ${models.join(', ')}`);
   log(`model: ${model}  (${manifest.base_url})${breakPrimary ? '  <- unreachable on purpose' : ''}`);
 
-  await call('PUT', '/settings/mcp-servers', { manifest: { type: 'remote', name: 'curefund', url: `${CUREFUND_URL}/mcp`, description: 'Curefund: the family case, money rules, plan checks, and (with approval) applications, family message and payout tracking.' } });
+  await call('PUT', '/settings/mcp-servers', { manifest: { type: 'remote', name: 'curefund', url: `${CUREFUND_URL}/mcp`, auth: { type: 'header', headers: { 'x-curefund-token': curefundToken() } }, description: 'Curefund: the family case, money rules, plan checks, and (with approval) applications, family message and payout tracking.' } });
   log(`mcp server: curefund -> ${CUREFUND_URL}/mcp`);
 
   const agent = JSON.parse(fs.readFileSync(path.join(root, 'agent', 'curefund.agent.json'), 'utf8'));

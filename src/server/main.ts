@@ -2,6 +2,7 @@
 import * as http from 'node:http';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import * as crypto from 'node:crypto';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { Store } from './store';
 import { buildMcp, ToolEnv, setScheduleStatus } from './tools';
@@ -10,8 +11,25 @@ import { deskSheet, familyMessage, summarize, parseFamilyCsv, planCase } from '.
 const ROOT = path.resolve(__dirname, '..', '..', '..');
 const MIME: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.woff2': 'font/woff2', '.ico': 'image/x-icon' };
 
-export function createServer(opts: Partial<ToolEnv> & { dataDir?: string; casesDir?: string } = {}) {
+export const MCP_TOKEN_HEADER = 'x-curefund-token';
+
+/** The secret TrueForge must send to /mcp. Kept in the git-ignored data folder so `npm run setup` finds it too. */
+export function mcpToken(dataDir = path.join(ROOT, 'data')): string {
+  if (process.env.CUREFUND_MCP_TOKEN) return process.env.CUREFUND_MCP_TOKEN;
+  const f = path.join(dataDir, 'mcp-token');
+  try { const t = fs.readFileSync(f, 'utf8').trim(); if (t.length >= 32) return t; } catch { /* first run */ }
+  const t = crypto.randomBytes(24).toString('hex');
+  fs.mkdirSync(dataDir, { recursive: true });
+  fs.writeFileSync(f, t + '\n', { mode: 0o600 });
+  return t;
+}
+
+const sameSecret = (a: string, b: string) => a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
+const LOCAL_HOST = /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i;
+
+export function createServer(opts: Partial<ToolEnv> & { dataDir?: string; casesDir?: string; mcpToken?: string } = {}) {
   const store = opts.store ?? new Store(opts.dataDir ?? path.join(ROOT, 'data'), opts.casesDir ?? path.join(ROOT, 'cases'));
+  const token = opts.mcpToken ?? mcpToken(opts.dataDir);
   const env: ToolEnv = {
     store,
     timeScale: opts.timeScale ?? Number(process.env.DEMO_TIME_SCALE ?? 60),
@@ -94,6 +112,8 @@ export function createServer(opts: Partial<ToolEnv> & { dataDir?: string; casesD
 
   async function mcp(req: http.IncomingMessage, res: http.ServerResponse) {
     if (req.method !== 'POST') { res.writeHead(405, { allow: 'POST' }).end(); return; }
+    const given = req.headers[MCP_TOKEN_HEADER];
+    if (typeof given !== 'string' || !sameSecret(given, token)) return json(res, 401, { error: 'Missing or wrong Curefund token.' });
     let body: unknown;
     try { body = JSON.parse(await readBody(req)); } catch { res.writeHead(400).end(); return; }
     const server = buildMcp(env);
@@ -126,6 +146,12 @@ export function createServer(opts: Partial<ToolEnv> & { dataDir?: string; casesD
 
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://localhost');
+    // Only this machine may talk to Curefund: a wrong Host means DNS rebinding, a foreign Origin on a
+    // state-changing request means another website is trying to drive it from the family's browser.
+    if (!LOCAL_HOST.test(req.headers.host ?? '')) return json(res, 421, { error: 'Curefund only answers on 127.0.0.1 or localhost.' });
+    const origin = req.headers.origin;
+    if (req.method !== 'GET' && req.method !== 'HEAD' && origin && origin !== 'null' && !LOCAL_HOST.test(new URL(origin).host)) return json(res, 403, { error: 'Requests from other websites are refused.' });
+    if (req.method !== 'GET' && req.method !== 'HEAD' && origin === 'null') return json(res, 403, { error: 'Requests from other websites are refused.' });
     if (url.pathname.startsWith('/api/v1/') || url.pathname.startsWith('/api/internal/')) return proxyToTrueForge(req, res);
     try {
       if (url.pathname.startsWith('/mcp')) return await mcp(req, res);
