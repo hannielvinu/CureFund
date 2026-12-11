@@ -10,14 +10,15 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 import { createServer } from '../src/server/main';
 
 const root = path.resolve(__dirname, '..', '..');
+const TOKEN = 'test-token-0123456789abcdef0123456789abcdef';
 
 async function boot() {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'curefund-'));
-  const { server, store } = createServer({ dataDir, casesDir: path.join(root, 'cases'), timeScale: 1e12, trueforgeUrl: 'http://127.0.0.1:9' });
+  const { server, store } = createServer({ dataDir, casesDir: path.join(root, 'cases'), timeScale: 1e12, trueforgeUrl: 'http://127.0.0.1:9', mcpToken: TOKEN });
   await new Promise<void>(r => server.listen(0, '127.0.0.1', () => r()));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   const client = new Client({ name: 'test', version: '1' });
-  await client.connect(new StreamableHTTPClientTransport(new URL(base + '/mcp')));
+  await client.connect(new StreamableHTTPClientTransport(new URL(base + '/mcp'), { requestInit: { headers: { 'x-curefund-token': TOKEN } } }));
   const call = async (name: string, args: Record<string, unknown> = {}) => {
     const r: any = await client.callTool({ name, arguments: args });
     const t = r.content[0].text as string;
@@ -138,11 +139,11 @@ test('payout tracking: creates a TrueForge schedule, reuses it after a reset, an
   await new Promise<void>(r => fake.listen(0, '127.0.0.1', () => r()));
   const tf = `http://127.0.0.1:${(fake.address() as AddressInfo).port}`;
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'curefund-'));
-  const { server, store } = createServer({ dataDir, casesDir: path.join(root, 'cases'), timeScale: 1, trueforgeUrl: tf });
+  const { server, store } = createServer({ dataDir, casesDir: path.join(root, 'cases'), timeScale: 1, trueforgeUrl: tf, mcpToken: TOKEN });
   await new Promise<void>(r => server.listen(0, '127.0.0.1', () => r()));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   const client = new Client({ name: 't', version: '1' });
-  await client.connect(new StreamableHTTPClientTransport(new URL(base + '/mcp')));
+  await client.connect(new StreamableHTTPClientTransport(new URL(base + '/mcp'), { requestInit: { headers: { 'x-curefund-token': TOKEN } } }));
   const call = async (name: string, args: any = {}) => { const r: any = await client.callTool({ name, arguments: args }); try { return JSON.parse(r.content[0].text); } catch { return r.content[0].text; } };
   try {
     await call('load_case', { case_name: 'sample-1-normal' });
@@ -167,4 +168,31 @@ test('payout tracking: creates a TrueForge schedule, reuses it after a reset, an
     assert.match(st.tracking, /stopped/);
     assert.equal(schedules.get(t1.schedule_id).manifest.status, 'paused');
   } finally { await client.close(); server.close(); fake.close(); }
+});
+
+test('only this machine, with the token, can drive Curefund', async () => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'curefund-'));
+  const { server } = createServer({ dataDir, casesDir: path.join(root, 'cases'), timeScale: 1, trueforgeUrl: 'http://127.0.0.1:9', mcpToken: TOKEN });
+  await new Promise<void>(r => server.listen(0, '127.0.0.1', () => r()));
+  const port = (server.address() as AddressInfo).port, base = `http://127.0.0.1:${port}`;
+  const http = await import('node:http');
+  const raw = (p: string, method: string, headers: Record<string, string>, body = '') => new Promise<number>((ok, bad) => {
+    const rq = http.request({ host: '127.0.0.1', port, path: p, method, headers }, rs => { rs.resume(); ok(rs.statusCode ?? 0); });
+    rq.on('error', bad); rq.end(body);
+  });
+  const init = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'x', version: '1' } } });
+  const mcpHeaders = { 'content-type': 'application/json', accept: 'application/json, text/event-stream' };
+  try {
+    assert.equal((await fetch(base + '/mcp', { method: 'POST', headers: mcpHeaders, body: init })).status, 401);
+    assert.equal((await fetch(base + '/mcp', { method: 'POST', headers: { ...mcpHeaders, 'x-curefund-token': 'wrong' }, body: init })).status, 401);
+    assert.equal((await fetch(base + '/mcp', { method: 'POST', headers: { ...mcpHeaders, 'x-curefund-token': TOKEN }, body: init })).status, 200);
+    // Another website in the family's browser cannot reset or replace the case.
+    assert.equal((await fetch(base + '/api/reset', { method: 'POST', headers: { origin: 'https://evil.example' } })).status, 403);
+    assert.equal((await fetch(base + '/api/reset', { method: 'POST', headers: { origin: 'null' } })).status, 403);
+    // DNS rebinding: a request that reaches us under another host name is refused.
+    assert.equal(await raw('/api/state', 'GET', { host: 'evil.example:' + port }), 421);
+    // The app itself (same origin) still works.
+    assert.equal((await fetch(base + '/api/reset', { method: 'POST', headers: { origin: base } })).status, 200);
+    assert.equal((await fetch(base + '/api/state')).status, 200);
+  } finally { server.close(); }
 });
