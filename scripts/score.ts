@@ -21,7 +21,8 @@ interface Expected {
   stops: { id: string; code: string }[]; problems: { row: number; code: string }[];
 }
 
-const dirs = [path.join(ROOT, 'cases'), path.join(ROOT, 'eval', 'cases')]
+const casesOpt = opt('--cases');
+const dirs = (casesOpt ? [path.resolve(casesOpt)] : [path.join(ROOT, 'cases'), path.join(ROOT, 'eval', 'cases')])
   .filter(d => fs.existsSync(d))
   .flatMap(d => fs.readdirSync(d).sort().map(n => path.join(d, n)))
   .filter(d => fs.existsSync(path.join(d, 'expected.json')))
