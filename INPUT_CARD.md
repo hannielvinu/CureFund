@@ -15,6 +15,7 @@ Curefund reads one file, `family.csv`, and optional documents next to it. Use it
 | `lien` | fd only | `yes` / `no` | FD already pledged for another loan |
 | `cover_start` | health_insurance | `2023-04-01` | policy start date |
 | `waiting_days` | health_insurance | `30` | waiting period before a claim is allowed |
+| `note` | no | `reimbursement only` | for health_insurance, write "reimbursement" if the policy is not cashless at this hospital: it is then never counted toward the deposit |
 | `doc_ref` | no | `docs/fd_receipt.txt` | a supporting document in the case folder |
 | `note` | need row | `deadline_hours=10; admission=2026-12-16; horizon_days=90; patient=Ramesh` | anything else; for the need row it carries the deadline |
 

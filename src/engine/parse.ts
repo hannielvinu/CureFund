@@ -1,6 +1,6 @@
 // Reads a case's family.csv. Accepts common header variants, never guesses a value: anything it
 // cannot read becomes a named problem on that row (or stops the whole case if the need row is bad).
-import { SourceType, typeOf } from './rules';
+import { REIMBURSEMENT_PATTERN, SourceType, typeOf } from './rules';
 
 export interface NeedRow {
   row: number;
@@ -24,6 +24,8 @@ export interface SourceRow {
   waitingDays: number;
   docRef: string;
   note: string;
+  /** health_insurance only: pays after a claim, never at the desk (RUBRIC stop REIMBURSEMENT_ONLY). */
+  reimbursementOnly?: boolean;
 }
 
 export interface RowProblem {
@@ -197,6 +199,7 @@ export function parseFamilyCsv(text: string): ParsedCase {
       row, id, type, holder: get(r, 'holder'), institution: get(r, 'institution'), amount, ratePct,
       lien: ['yes', 'y', 'true', '1', 'pledged'].includes(lienRaw), coverStart, waitingDays: waiting,
       docRef: get(r, 'doc_ref'), note,
+      reimbursementOnly: type === 'health_insurance' && (REIMBURSEMENT_PATTERN.test(typeRaw) || REIMBURSEMENT_PATTERN.test(note)),
     };
     const key = [type, src.institution.toLowerCase(), amount, src.docRef.toLowerCase(), src.holder.toLowerCase()].join('|');
     if (seen.has(key)) {

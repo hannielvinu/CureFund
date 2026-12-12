@@ -264,3 +264,14 @@ test('the form keeps commas and quotes inside one field, and a pledged FD is sto
   assert.equal(p.status, 'ok');
   assert.equal(p.assessed.find(a => a.type === 'fd')?.stop?.code, 'FD_ALREADY_PLEDGED');
 });
+
+test('reimbursement-only insurance never pays the deposit, however it is written', () => {
+  const head = 'id,type,holder,institution,amount,rate_pct,lien,cover_start,waiting_days,doc_ref,note';
+  const needRow = 'N,need,Asha,Hospital,100000,,,,,,deadline_hours=5; admission=2026-12-16';
+  for (const [type, note] of [['reimbursement insurance', 'reimbursement only'], ['health_insurance', 'Reimbursement claim'], ['Reimbursement', '']]) {
+    const p = buildPlan(parseFamilyCsv([head, needRow, `I,${type},Asha,Insurer,80000,0,,2020-01-01,30,,${note}`, 'S,savings,Asha,Bank,30000,0,,,,,'].join('\n')));
+    assert.equal(p.assessed.find(a => a.id === 'I')?.stop?.code, 'REIMBURSEMENT_ONLY', type);
+    assert.ok(!p.allocations.some(a => a.id === 'I'), `${type}: must not be in the plan`);
+    assert.equal(p.shortfall, 70000);
+  }
+});

@@ -11,7 +11,7 @@ A TrueForge finance agent. It reads one file of what a family has (savings, heal
 | Try a case in 60 seconds | [Run it](#run-it) → open http://127.0.0.1:8794 → pick "Ramesh, heart attack" → type "Please help" |
 | Make your own case | [INPUT_CARD.md](INPUT_CARD.md): one `family.csv`, three samples |
 | How a case is judged | [RUBRIC.md](RUBRIC.md): every rule, a worked example, what counts as correct |
-| Score it | `npm run score` (engine, 46 cases) · `npm run score -- --live` (the agent in TrueForge) |
+| Score it | `npm run score` (engine, 48 cases) · `npm run score -- --live` (the agent in TrueForge) |
 | The TrueForge agent | [agent/curefund.agent.json](agent/curefund.agent.json) · Skill: [skills/curefund-money-rules](skills/curefund-money-rules/SKILL.md) |
 
 All people, banks and amounts in this repo are synthetic. Banks, insurer, EPFO and the message outbox are simulated; no real money moves.
@@ -67,7 +67,7 @@ Other ways in:
 ```bash
 npm run ask -- --case sample-2-hard "Please make the plan."   # a TrueForge session from the terminal
 npm test                                                       # 25 unit and server tests
-npm run score                                                  # the engine on all 46 cases
+npm run score                                                  # the engine on all 48 cases
 npm run score -- --live --limit 5                              # the agent in TrueForge, plan only
 ```
 
@@ -140,7 +140,7 @@ At $0.0066 a case on average, the team's $50 of credits covers about 7,500 plans
 | Public repo, tag `finale` | this repo |
 | README with ≤ 10 setup commands, `.env.example` | [Run it](#run-it) (6 commands), [.env.example](.env.example) |
 | Input card + 3 samples | [INPUT_CARD.md](INPUT_CARD.md), [cases/](cases) |
-| ≥ 10 test cases, one command prints the score | 46 cases in [cases/](cases) and [eval/cases/](eval/cases); `npm run score` |
+| ≥ 10 test cases, one command prints the score | 48 cases in [cases/](cases) and [eval/cases/](eval/cases); `npm run score` |
 | Test-case rubric | [RUBRIC.md](RUBRIC.md) |
 | One-page brief, ≤ 6 slides | [docs/brief.pdf](docs/brief.pdf), [docs/slides.pdf](docs/slides.pdf) |
 

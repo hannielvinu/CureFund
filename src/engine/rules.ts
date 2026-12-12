@@ -91,7 +91,7 @@ export const ROUNDING_NOTE = 'All rupee amounts are rounded to the nearest rupee
 const TYPE_KEYWORDS: [RegExp, SourceType][] = [
   [/loan.?app|instant|payday|quick.?cash/, 'loan_app'],
   [/\blic\b|life|endowment|policy.?loan|surrender/, 'policy_loan'],
-  [/insur|mediclaim|cashless|health/, 'health_insurance'],
+  [/insur|mediclaim|cashless|health|reimburs/, 'health_insurance'],
   [/fixed|\bfd\b|term.?deposit|deposit/, 'fd'],
   [/gold|jewel/, 'gold'],
   [/card/, 'credit_card'],
@@ -106,3 +106,6 @@ export function typeOf(raw: string): SourceType | undefined {
   for (const [re, t] of TYPE_KEYWORDS) if (re.test(clean)) return t;
   return undefined;
 }
+
+/** Insurance that pays only after a claim is settled cannot pay the desk. Matched in the row's type or note. */
+export const REIMBURSEMENT_PATTERN = /reimburs/i;

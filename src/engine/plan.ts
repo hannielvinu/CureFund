@@ -82,6 +82,9 @@ export function assess(src: SourceRow, admission: string, deadlineHours: number,
       stop = { code: 'WAITING_PERIOD', message: `Cover started ${src.coverStart}; on admission (${admission}) only ${served} of the ${src.waitingDays} waiting days have passed, so this cover cannot be used for this treatment.` };
     }
   }
+  if (src.type === 'health_insurance' && src.reimbursementOnly) {
+    stop = { code: 'REIMBURSEMENT_ONLY', message: 'This policy pays back only after the bill is settled and the claim approved, so it cannot pay the deposit. Not counted. Claim it after discharge and use it to repay the costliest loan first. If the insurer confirms cashless at this hospital, change the row\'s type to cashless.' };
+  }
   if (doc.status === 'mismatch') {
     stop = { code: 'DOC_MISMATCH', message: doc.message };
   }

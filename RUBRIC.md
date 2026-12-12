@@ -31,6 +31,7 @@ One file, `family.csv`, plus optional documents. The full column guide is in [IN
 |---|---|
 | `FD_ALREADY_PLEDGED` | `fd` with `lien = yes` |
 | `WAITING_PERIOD` | `health_insurance` where days from `cover_start` to `admission` < `waiting_days` |
+| `REIMBURSEMENT_ONLY` | `health_insurance` whose `note` (or written type) contains "reimburs": it pays only after a claim is settled, so it never pays the deposit |
 | `DOC_MISMATCH` | its document disagrees with family.csv (section 5) |
 | `NOTHING_AVAILABLE` | it can raise ₹0 |
 | `NEVER_AUTO` | every `loan_app` (it is only used to compare costs) |

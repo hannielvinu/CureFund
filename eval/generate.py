@@ -45,6 +45,11 @@ HAND = {
     'e17-two-late-sources-split': ([need(200000, 2), row('C', 'credit_card', 120000, 42), row('G', 'gold', 100000, 12), row('S', 'savings', 20000, 0),
                                     row('P', 'pf', 90000, 8.25), row('L', 'policy_loan', 100000, 9.5)], {}),
     'e18-long-deadline-pf-in-time': ([need(150000, 80), row('P', 'pf', 100000, 8.25), row('C', 'credit_card', 100000, 40), row('G', 'gold', 70001, 11)], {}),
+    'e20-reimbursement-only-insurance': ([need(100000, 5), row('I', 'health_insurance', 80000, 0, cover='2020-01-01', wait=30, note='reimbursement only'),
+                                          row('S', 'savings', 30000, 0), row('C', 'credit_card', 100000, 40)], {}),
+    'e21-cashless-and-reimbursement': ([need(150000, 6), row('R', 'health_insurance', 200000, 0, cover='2020-01-01', wait=30, note='Reimbursement claim after discharge', inst='Insurer A'),
+                                        row('H', 'health_insurance', 100000, 0, cover='2021-01-01', wait=30, note='cashless at this hospital', inst='Insurer B'),
+                                        row('G', 'gold', 100000, 11), row('P', 'pf', 60000, 8.25)], {}),
     'e19-too-many-rows': ([need(100000, 5)] + [row(f'S{i}', 'savings', 1000, 0) for i in range(1, 51)], {}),
 }
 

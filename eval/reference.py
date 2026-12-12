@@ -111,7 +111,8 @@ def solve(csv_text, docs):
         note = col(r, 'note')
         if any(w in (note + ' ' + col(r, 'institution')).lower() for w in INSTRUCTION_WORDS):
             problems.append({'row': n, 'code': 'INSTRUCTION_IN_DATA'})
-        t = col(r, 'type').lower()
+        t_raw = col(r, 'type').lower()
+        t = t_raw
         if t == 'need':
             kv = dict((a.strip().lower(), b.strip()) for a, b in (p.split('=', 1) for p in note.split(';') if '=' in p))
             amt = money(col(r, 'amount'))
@@ -140,7 +141,8 @@ def solve(csv_text, docs):
             problems.append({'row': n, 'code': 'MISSING_FIELD'}); continue
         src = {'id': col(r, 'id') or f'row{n}', 'row': n, 'type': t, 'amount': amt, 'rate': rate,
                'lien': col(r, 'lien').lower() in ('yes', 'y', 'true', '1', 'pledged'), 'cover_start': cs,
-               'waiting_days': float(wd) if wd else 0.0, 'doc': col(r, 'doc_ref')}
+               'waiting_days': float(wd) if wd else 0.0, 'doc': col(r, 'doc_ref'),
+               'reimb': t == 'health_insurance' and ('reimburs' in t_raw or 'reimburs' in note.lower())}
         key = (t, col(r, 'institution').lower(), amt, src['doc'].lower(), col(r, 'holder').lower())
         if key in seen:
             problems.append({'row': n, 'code': 'DUPLICATE'}); continue
@@ -159,6 +161,8 @@ def solve(csv_text, docs):
             stop = 'FD_ALREADY_PLEDGED'
         if s['type'] == 'health_insurance' and (date.fromisoformat(need['admission']) - date.fromisoformat(s['cover_start'])).days < s['waiting_days']:
             stop = 'WAITING_PERIOD'
+        if s.get('reimb'):
+            stop = 'REIMBURSEMENT_ONLY'
         if s['doc'] and not doc_ok(s, docs.get(s['doc'])):
             stop = 'DOC_MISMATCH'
         if s['type'] == 'loan_app':
