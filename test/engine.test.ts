@@ -290,3 +290,19 @@ test('a document value replaces the built-in rule and the plan cites its line; u
     assert.equal(buildPlan(parsed, { 'docs/pf.txt': bad }).assessed.find(a => a.id === 'P')!.stop?.code, 'DOC_UNCLEAR', bad);
   }
 });
+
+test('limit_today caps what reaches the desk, and a declined source is rebuilt around', () => {
+  const csv = ['id,type,holder,institution,amount,rate_pct,lien,cover_start,waiting_days,doc_ref,note,limit_today',
+    'N,need,Ravi,Hospital,300000,,,,,,deadline_hours=4; admission=2026-12-16,',
+    'R,savings,Ravi,SBI,240000,0,,,,,,200000', 'M,savings,Meena,SBI,60000,0,,,,,,', 'U,savings,Arun,HDFC,80000,0,,,,,,',
+    'G,gold,Meena,Muthoot,100000,10.5,,,,,,'].join('\n');
+  const parsed = parseFamilyCsv(csv);
+  const p = buildPlan(parsed);
+  assert.equal(p.assessed.find(a => a.id === 'R')!.available, 200000);
+  assert.equal(p.shortfall, 0);
+  const re = buildPlan(parsed, {}, { R: 'card declined (pay_TEST1)' });
+  assert.equal(re.assessed.find(a => a.id === 'R')!.stop?.code, 'DECLINED');
+  assert.ok(!re.allocations.some(a => a.id === 'R'));
+  assert.equal(re.allocations.find(a => a.id === 'G')!.amount, 75000);
+  assert.equal(re.shortfall, 300000 - 60000 - 80000 - 75000);
+});

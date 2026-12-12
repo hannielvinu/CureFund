@@ -182,11 +182,16 @@ def solve(csv_text, docs):
         if cs_raw and not cs:
             problems.append({'row': n, 'code': 'BAD_DATE'}); continue
         wd = col(r, 'waiting_days')
+        lim_raw = col(r, 'limit_today')
+        lim = money(lim_raw) if lim_raw else None
+        if lim_raw and (lim is None or lim < 0):
+            problems.append({'row': n, 'code': 'BAD_AMOUNT'}); continue
         if t == 'health_insurance' and not cs:
             problems.append({'row': n, 'code': 'MISSING_FIELD'}); continue
         src = {'id': col(r, 'id') or f'row{n}', 'row': n, 'type': t, 'amount': amt, 'rate': rate,
                'lien': col(r, 'lien').lower() in ('yes', 'y', 'true', '1', 'pledged'), 'cover_start': cs,
                'waiting_days': float(wd) if wd else 0.0, 'doc': col(r, 'doc_ref'),
+               'limit': lim,
                'reimb': t == 'health_insurance' and ('reimburs' in t_raw or 'reimburs' in note.lower())}
         key = (t, col(r, 'institution').lower(), amt, src['doc'].lower(), col(r, 'holder').lower())
         if key in seen:
@@ -219,6 +224,8 @@ def solve(csv_text, docs):
         if s['type'] == 'loan_app':
             stop = stop or 'NEVER_AUTO'
         can = rnd(s['amount'] * share)
+        if s['limit'] is not None and hours <= need['deadline'] and s['limit'] < can:
+            can = s['limit']
         if can == 0 and not stop:
             stop = 'NOTHING_AVAILABLE'
         if stop:

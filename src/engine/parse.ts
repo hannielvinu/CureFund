@@ -26,6 +26,8 @@ export interface SourceRow {
   note: string;
   /** health_insurance only: pays after a claim, never at the desk (RUBRIC stop REIMBURSEMENT_ONLY). */
   reimbursementOnly?: boolean;
+  /** RUBRIC 2c: most this row can send to the hospital before the deadline today (payment limits). */
+  limitToday?: number;
 }
 
 export interface RowProblem {
@@ -55,11 +57,12 @@ const HEADER_ALIASES: Record<string, string> = {
   waiting_days: 'waiting_days', waiting: 'waiting_days', waiting_period_days: 'waiting_days',
   doc_ref: 'doc_ref', document: 'doc_ref', doc: 'doc_ref',
   note: 'note', notes: 'note', remarks: 'note',
+  limit_today: 'limit_today', daily_limit: 'limit_today', limit_left: 'limit_today', transfer_limit: 'limit_today', 'limit today': 'limit_today',
 };
 
 /** Maps a spreadsheet header ("Amount (₹)", "Interest Rate %", "Bank Name") to a family.csv column. */
 const HEADER_KEYWORDS: [RegExp, string][] = [
-  [/waiting/, 'waiting_days'], [/start/, 'cover_start'], [/lien|pledg/, 'lien'], [/rate|interest|apr/, 'rate_pct'],
+  [/today|daily|transfer.?limit|limit.?left/, 'limit_today'], [/waiting/, 'waiting_days'], [/start/, 'cover_start'], [/lien|pledg/, 'lien'], [/rate|interest|apr/, 'rate_pct'],
   [/doc/, 'doc_ref'], [/note|remark|comment/, 'note'], [/amount|balance|value|limit|insured/, 'amount'],
   [/bank|institution|insurer|lender|provider/, 'institution'], [/holder|owner|name|member/, 'holder'],
   [/type|kind|category|source/, 'type'],
@@ -194,11 +197,15 @@ export function parseFamilyCsv(text: string): ParsedCase {
     const waiting = get(r, 'waiting_days') === '' ? 0 : Number(get(r, 'waiting_days'));
     if (!Number.isFinite(waiting) || waiting < 0) { result.problems.push({ row, id, code: 'MISSING_FIELD', message: `Row ${row}: waiting_days is invalid. Not used.` }); return; }
     if (type === 'health_insurance' && !coverStart) { result.problems.push({ row, id, code: 'MISSING_FIELD', message: `Row ${row}: health insurance needs cover_start to check the waiting period. Not used until it is given.` }); return; }
+    const limitRaw = get(r, 'limit_today');
+    const limitToday = limitRaw === '' ? undefined : parseAmount(limitRaw);
+    if (limitToday === null || (limitToday !== undefined && limitToday < 0)) { result.problems.push({ row, id, code: 'BAD_AMOUNT', message: `Row ${row}: limit_today "${limitRaw}" is not a valid rupee amount. Not used.` }); return; }
     const lienRaw = get(r, 'lien').toLowerCase();
     const src: SourceRow = {
       row, id, type, holder: get(r, 'holder'), institution: get(r, 'institution'), amount, ratePct,
       lien: ['yes', 'y', 'true', '1', 'pledged'].includes(lienRaw), coverStart, waitingDays: waiting,
       docRef: get(r, 'doc_ref'), note,
+      ...(limitToday !== undefined ? { limitToday } : {}),
       reimbursementOnly: type === 'health_insurance' && (REIMBURSEMENT_PATTERN.test(typeRaw) || REIMBURSEMENT_PATTERN.test(note)),
     };
     const key = [type, src.institution.toLowerCase(), amount, src.docRef.toLowerCase(), src.holder.toLowerCase()].join('|');

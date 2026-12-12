@@ -1,0 +1,6 @@
+id,type,holder,institution,amount,rate_pct,lien,cover_start,waiting_days,doc_ref,note,limit_today
+N,need,Patient,Hospital,300000,,,,,,deadline_hours=4; horizon_days=90; admission=2026-12-16,
+R,savings,Ravi,Bank,240000,0,,,,,,200000
+M,savings,Meena,Bank,60000,0,,,,,,100000
+U,savings,Arun,Bank,80000,0,,,,,,100000
+C,credit_card,Arun,Bank,200000,38,,,,,,

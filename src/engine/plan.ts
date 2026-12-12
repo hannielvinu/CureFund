@@ -66,7 +66,7 @@ function daysBetween(a: string, b: string): number {
   return Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86_400_000);
 }
 
-export function assess(src: SourceRow, admission: string, deadlineHours: number, docText?: string): Assessed {
+export function assess(src: SourceRow, admission: string, deadlineHours: number, docText?: string, declined?: string): Assessed {
   const rule = RULES[src.type];
   const doc = checkDocument(src, docText);
   const ov = (f: string) => doc.overrides.find(o => o.field === f);
@@ -91,6 +91,13 @@ export function assess(src: SourceRow, admission: string, deadlineHours: number,
   if (src.type === 'health_insurance' && (src.reimbursementOnly || claimO?.value === 'reimbursement')) {
     stop = { code: 'REIMBURSEMENT_ONLY', message: 'This policy pays back only after the bill is settled and the claim approved, so it cannot pay the deposit. Not counted. Claim it after discharge and use it to repay the costliest loan first. If the insurer confirms cashless at this hospital, change the row\'s type to cashless.' };
   }
+  if (src.limitToday !== undefined && hours <= deadlineHours && src.limitToday < available) {
+    formula += ` → capped at today's payment limit ${src.limitToday}`;
+    available = src.limitToday;
+  }
+  if (declined) {
+    stop = { code: 'DECLINED', message: `Refused when it was tried: ${declined}. Not counted; the plan was rebuilt without it.` };
+  }
   if (doc.unclear) {
     stop = { code: 'DOC_UNCLEAR', message: doc.unclear };
   }
@@ -114,7 +121,7 @@ export function assess(src: SourceRow, admission: string, deadlineHours: number,
 
 const lineCost = (amount: number, ratePct: number, days: number) => (amount * ratePct * days) / (100 * 365);
 
-export function buildPlan(parsed: ParsedCase, docs: Record<string, string> = {}): Plan {
+export function buildPlan(parsed: ParsedCase, docs: Record<string, string> = {}, declined: Record<string, string> = {}): Plan {
   const base = {
     patient: parsed.need?.patient ?? '', need: parsed.need?.amount ?? 0, deadlineHours: parsed.need?.deadlineHours ?? 0,
     horizonDays: parsed.need?.horizonDays ?? 0, admission: parsed.need?.admission ?? '',
@@ -124,7 +131,7 @@ export function buildPlan(parsed: ParsedCase, docs: Record<string, string> = {})
     return { ...base, status: 'stop', stopReason: parsed.needProblem ?? 'No need row.', assessed: [], allocations: [], coveredInTime: 0, shortfall: 0, familyCost: 0, loanAppCost: null, savedVsLoanApp: null, warnings: [] };
   }
   const { amount: need, deadlineHours, horizonDays, admission } = parsed.need;
-  const assessed = parsed.sources.map(s => assess(s, admission, deadlineHours, s.docRef ? docs[s.docRef] : undefined));
+  const assessed = parsed.sources.map(s => assess(s, admission, deadlineHours, s.docRef ? docs[s.docRef] : undefined, declined[s.id]));
   const order = (a: Assessed, b: Assessed) => a.ratePct - b.ratePct || a.hours - b.hours || a.row - b.row;
 
   // 1. In time: cheapest first until the need is met.

@@ -16,8 +16,10 @@ def need(amount, hours, admission='2026-12-16', horizon=90, extra=''):
     return f'N,need,Patient,Hospital,{amount},,,,,,deadline_hours={hours}; horizon_days={horizon}; admission={admission}{extra}'
 
 
-def row(id, type, amount, rate='', lien='', cover='', wait='', doc='', note='', holder='Asha', inst='Bank'):
-    return f'{id},{type},{holder},{inst},{amount},{rate},{lien},{cover},{wait},{doc},{note}'
+def row(id, type, amount, rate='', lien='', cover='', wait='', doc='', note='', holder='Asha', inst='Bank', limit=None):
+    base = f'{id},{type},{holder},{inst},{amount},{rate},{lien},{cover},{wait},{doc},{note}'
+    return base if limit is None else base + f',{limit}'
+
 
 
 HAND = {
@@ -62,6 +64,10 @@ HAND = {
                                 {'docs/pf.txt': 'EPF claim (SYNTHETIC)\nPayout time: soon, usually\n'}),
     'e27-doc-says-reimbursement': ([need(100000, 6), row('I', 'health_insurance', 150000, 0, cover='2020-01-01', wait=30, doc='docs/policy.txt'), row('C', 'credit_card', 150000, 40)],
                                    {'docs/policy.txt': 'Health policy schedule (SYNTHETIC)\nPolicy start: 2020-01-01\nClaim type: Reimbursement\n'}),
+    'e28-limit-today-caps-savings': ([need(300000, 4), row('R', 'savings', 240000, 0, holder='Ravi', limit=200000), row('M', 'savings', 60000, 0, holder='Meena', limit=100000),
+                                      row('U', 'savings', 80000, 0, holder='Arun', limit=100000), row('C', 'credit_card', 200000, 38, holder='Arun', limit='')], {}),
+    'e29-limit-ignored-for-late-money': ([need(150000, 6), row('C', 'credit_card', 200000, 40, limit=150000), row('P', 'pf', 100000, 8.25, limit=20000)], {}),
+    'e30-bad-limit': ([need(50000, 6), row('S', 'savings', 80000, 0, limit='a lot'), row('C', 'credit_card', 100000, 40, limit='1 lakh')], {}),
     'e19-too-many-rows': ([need(100000, 5)] + [row(f'S{i}', 'savings', 1000, 0) for i in range(1, 51)], {}),
 }
 
@@ -97,7 +103,11 @@ def random_case(rng, i):
 def write(name, rows, docs):
     d = os.path.join(OUT, name)
     os.makedirs(d, exist_ok=True)
-    open(os.path.join(d, 'family.csv'), 'w', encoding='utf-8').write(HEAD + '\n' + '\n'.join(rows) + '\n')
+    head = HEAD
+    if any(r.count(',') == 11 and '"' not in r for r in rows):  # cases using the optional limit_today column
+        head = HEAD + ',limit_today'
+        rows = [r if r.count(',') == 11 else r + ',' for r in rows]
+    open(os.path.join(d, 'family.csv'), 'w', encoding='utf-8').write(head + '\n' + '\n'.join(rows) + '\n')
     for p, text in docs.items():
         os.makedirs(os.path.dirname(os.path.join(d, p)), exist_ok=True)
         open(os.path.join(d, p), 'w', encoding='utf-8').write(text)

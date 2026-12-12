@@ -25,6 +25,10 @@ One file, `family.csv`, plus optional documents. The full column guide is in [IN
 
 "Can raise" is rounded to the nearest rupee.
 
+### 2c. Payment limits today (optional column `limit_today`)
+
+Having money is not the same as getting it to the hospital counter. If a row has `limit_today` (the most its holder can send today: UPI, card or transfer limit left, as shown in their bank app), then for an **in-time** source "can raise" becomes the smaller of the usual amount and `limit_today`. A late source (it arrives after the deadline and repays later) ignores the limit. A `limit_today` that is not a rupee amount is a `BAD_AMOUNT` row problem.
+
 ### A source is not usable (a "stop") when
 
 | stop code | when |

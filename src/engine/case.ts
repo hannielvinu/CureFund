@@ -18,6 +18,6 @@ export function loadCaseDir(dir: string): LoadedCase {
   return { dir, name: path.basename(dir), csv, docs, parsed };
 }
 
-export function planCase(c: LoadedCase): Plan {
-  return buildPlan(c.parsed, c.docs);
+export function planCase(c: LoadedCase, declined: Record<string, string> = {}): Plan {
+  return buildPlan(c.parsed, c.docs, declined);
 }

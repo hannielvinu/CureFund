@@ -1,0 +1,4 @@
+id,type,holder,institution,amount,rate_pct,lien,cover_start,waiting_days,doc_ref,note,limit_today
+N,need,Patient,Hospital,150000,,,,,,deadline_hours=6; horizon_days=90; admission=2026-12-16,
+C,credit_card,Asha,Bank,200000,40,,,,,,150000
+P,pf,Asha,Bank,100000,8.25,,,,,,20000
