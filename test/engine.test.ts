@@ -275,3 +275,18 @@ test('reimbursement-only insurance never pays the deposit, however it is written
     assert.equal(p.shortfall, 70000);
   }
 });
+
+test('a document value replaces the built-in rule and the plan cites its line; unclear values stop', () => {
+  const head = 'id,type,holder,institution,amount,rate_pct,lien,cover_start,waiting_days,doc_ref,note';
+  const csv = [head, 'N,need,Asha,Hospital,120000,,,,,,deadline_hours=6; admission=2026-12-16', 'P,pf,Asha,EPFO,100000,8.25,,,,docs/pf.txt,', 'C,credit_card,Asha,Bank,150000,40,,,,,'].join('\n');
+  const parsed = parseFamilyCsv(csv);
+  const fast = buildPlan(parsed, { 'docs/pf.txt': 'EPF (SYNTHETIC)\nSettlement time: 3 hours\n' });
+  const pf = fast.assessed.find(a => a.id === 'P')!;
+  assert.equal(pf.hours, 3);
+  assert.equal(pf.inTime, true);
+  assert.match(pf.formula, /docs\/pf\.txt: line 2 "Settlement time: 3 hours"/);
+  assert.equal(buildPlan(parsed).assessed.find(a => a.id === 'P')!.hours, 72, 'without the document the rule applies');
+  for (const bad of ['Payout time: soon', 'Settlement time: 3 hours\nPayout time: 5 days']) {
+    assert.equal(buildPlan(parsed, { 'docs/pf.txt': bad }).assessed.find(a => a.id === 'P')!.stop?.code, 'DOC_UNCLEAR', bad);
+  }
+});

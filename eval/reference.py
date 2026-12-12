@@ -100,6 +100,51 @@ def doc_ok(src, text):
     return True
 
 
+# RUBRIC section 5b: document labels that replace a rule -> (item, applicable types)
+OVERRIDES = [
+    (r'(loan to value|ltv|loan limit)\b', 'share', {'fd', 'gold', 'policy_loan'}),
+    (r'(loan rate|interest rate)\b', 'rate', {'fd', 'gold', 'policy_loan', 'credit_card', 'pf'}),
+    (r'(payout time|time to money|settlement time|disbursal time)\b', 'hours', {'health_insurance', 'fd', 'gold', 'policy_loan', 'pf'}),
+    (r'(claim type)\b', 'claim', {'health_insurance'}),
+]
+
+
+def doc_overrides(src, text):
+    """Returns (values by item, unclear?)."""
+    found, unclear = {}, False
+    if text is None:
+        return found, unclear
+    for pattern, item, types in OVERRIDES:
+        if src['type'] not in types:
+            continue
+        vals = []
+        for k, v, _ in read_doc(text):
+            if not re.match(pattern, k) or not v:
+                continue
+            v = v.lower()
+            if item == 'claim':
+                val = 'reimbursement' if 'reimburs' in v else 'cashless' if 'cashless' in v else None
+            elif item == 'hours':
+                m = re.fullmatch(r'(\d+(?:\.\d+)?)\s*(h|hr|hrs|hours?|d|days?)', v)
+                val = (float(m[1]) * (24 if m[2].startswith('d') else 1)) if m else None
+            else:
+                m = re.fullmatch(r'(\d+(?:\.\d+)?)\s*%?(\s*(p\.?a\.?|a year|per year))?', v)
+                n = float(m[1]) if m else None
+                if item == 'share':
+                    val = n / 100 if n is not None and 0 < n <= 100 else None
+                else:
+                    val = n if n is not None and 0 <= n <= 100 else None
+            if val is None:
+                unclear = True
+            else:
+                vals.append(val)
+        if len(set(vals)) > 1:
+            unclear = True
+        elif vals:
+            found[item] = vals[0]
+    return found, unclear
+
+
 def solve(csv_text, docs):
     rows = [r for r in csv.reader(io.StringIO(csv_text.lstrip('﻿'))) if any(c.strip() for c in r)]
     if len(rows) - 1 > 50:  # RUBRIC section 1: at most 50 rows after the header
@@ -156,13 +201,19 @@ def solve(csv_text, docs):
     for s in sources:
         share, add, fixed, hours = RULES[s['type']]
         cost = fixed if fixed is not None else s['rate'] + add
+        ov, unclear = doc_overrides(s, docs.get(s['doc'])) if s['doc'] else ({}, False)
+        share = ov.get('share', share)
+        cost = ov.get('rate', cost)
+        hours = ov.get('hours', hours)
         stop = None
         if s['type'] == 'fd' and s['lien']:
             stop = 'FD_ALREADY_PLEDGED'
         if s['type'] == 'health_insurance' and (date.fromisoformat(need['admission']) - date.fromisoformat(s['cover_start'])).days < s['waiting_days']:
             stop = 'WAITING_PERIOD'
-        if s.get('reimb'):
+        if s.get('reimb') or ov.get('claim') == 'reimbursement':
             stop = 'REIMBURSEMENT_ONLY'
+        if unclear:
+            stop = 'DOC_UNCLEAR'
         if s['doc'] and not doc_ok(s, docs.get(s['doc'])):
             stop = 'DOC_MISMATCH'
         if s['type'] == 'loan_app':

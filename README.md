@@ -11,7 +11,7 @@ A TrueForge finance agent. It reads one file of what a family has (savings, heal
 | Try a case in 60 seconds | [Run it](#run-it) → open http://127.0.0.1:8794 → pick "Ramesh, heart attack" → type "Please help" |
 | Make your own case | [INPUT_CARD.md](INPUT_CARD.md): one `family.csv`, three samples |
 | How a case is judged | [RUBRIC.md](RUBRIC.md): every rule, a worked example, what counts as correct |
-| Score it | `npm run score` (engine, 48 cases) · `npm run score -- --live` (the agent in TrueForge) |
+| Score it | `npm run score` (engine, 54 cases) · `npm run score -- --live` (the agent in TrueForge) |
 | The TrueForge agent | [agent/curefund.agent.json](agent/curefund.agent.json) · Skill: [skills/curefund-money-rules](skills/curefund-money-rules/SKILL.md) |
 
 All people, banks and amounts in this repo are synthetic. Banks, insurer, EPFO and the message outbox are simulated; no real money moves.
@@ -68,7 +68,7 @@ Other ways in:
 npm run ask -- --case sample-2-hard "Please make the plan."   # a TrueForge session from the terminal
 npm run doctor                                                 # GO / NO-GO before a demo, with the fix for each failed line
 npm test                                                       # 29 unit and server tests
-npm run score                                                  # the engine on all 48 cases
+npm run score                                                  # the engine on all 54 cases
 npm run score -- --live --limit 5                              # the agent in TrueForge, plan only
 ```
 
@@ -113,13 +113,15 @@ Each feature does real work in Curefund and can be seen in the TrueForge session
 
 ## Results
 
-Measured on 8 Dec 2026. Commands to reproduce are next to each line.
+Measured on 8 Dec 2026 unless a line gives another date. Commands to reproduce are next to each line.
 
 | What | Result | Reproduce |
 |---|---|---|
-| Engine on all cases (3 samples + 19 edge cases + 24 random families) | **46 / 46** match the answers of an independent Python implementation written from RUBRIC.md alone | `npm run score` |
-| Unit and server tests | **25 / 25** | `npm test` |
-| **Live agent in TrueForge on every case**, plan only, Claude Haiku 5.5 via the TrueFoundry AI Gateway | **46 / 46** correct plans, checked, every figure traced, held-back sources named, nothing sent. 737 s in total (about 16 s a case), **$0.30 for all 46** as billed by the gateway | `npm run score -- --live` |
+| Engine on all cases (3 samples + 27 edge cases + 24 random families), 12 Dec | **54 / 54** match the answers of an independent Python implementation written from RUBRIC.md alone | `npm run score` |
+| Messy spreadsheets: 300 random families, each rewritten with a random mix of 10 messy formats (headers, dates, ₹ and lakh amounts, type spellings, extra columns), 12 Dec | **300 / 300** match the reference | `python3 eval/redteam.py --n 300 --seed 7 && npm run score -- --cases eval/redteam-cases` |
+| Rule breaker: the PF document says "Settlement time: 3 hours" instead of the 3-day rule ([e23](eval/cases/e23-doc-pf-arrives-fast)) | the PF pays the desk now and the plan cites the line; an unreadable or contradictory value stops and asks ([e25](eval/cases/e25-doc-conflicting-values), [e26](eval/cases/e26-doc-unreadable-time)) | `npm run score` |
+| Unit and server tests | **29 / 29** | `npm test` |
+| **Live agent in TrueForge on every case** (the 46 cases of 8 Dec), plan only, Claude Haiku 5.5 via the TrueFoundry AI Gateway | **46 / 46** correct plans, checked, every figure traced, held-back sources named, nothing sent. 737 s in total (about 16 s a case), **$0.30 for all 46** as billed by the gateway | `npm run score -- --live` |
 | Live agent on an unseen spreadsheet export (Excel headers, `16/12/2026` dates, `8h` deadline, pledged FD, duplicate row): [test/fixtures/spreadsheet-export.csv](test/fixtures/spreadsheet-export.csv) | correct plan line for line (₹2,595 vs ₹27,616), 6 parallel sub-agents (the duplicate row gets none), checked, 23 s, $0.011 | upload it in the app, type "Please help" |
 | Full flow in the web app (sample 1): plan → 3 approvals → 5 applications, Hindi + English message, payout schedule | works end to end | see [Demo](#demo) |
 | One plan turn, sample 1 (7 parallel subagents) | 20 s, **$0.011**, one `check_plan` call (Haiku 5.5 on the gateway). The same turn took 128 s on free-tier Gemini Flash-Lite | `npm run ask -- --case sample-1-normal "Please help"` |
@@ -141,7 +143,7 @@ At $0.0066 a case on average, the team's $50 of credits covers about 7,500 plans
 | Public repo, tag `finale` | this repo |
 | README with ≤ 10 setup commands, `.env.example` | [Run it](#run-it) (6 commands), [.env.example](.env.example) |
 | Input card + 3 samples | [INPUT_CARD.md](INPUT_CARD.md), [cases/](cases) |
-| ≥ 10 test cases, one command prints the score | 48 cases in [cases/](cases) and [eval/cases/](eval/cases); `npm run score` |
+| ≥ 10 test cases, one command prints the score | 54 cases in [cases/](cases) and [eval/cases/](eval/cases); `npm run score` |
 | Test-case rubric | [RUBRIC.md](RUBRIC.md) |
 | One-page brief, ≤ 6 slides | [docs/brief.pdf](docs/brief.pdf), [docs/slides.pdf](docs/slides.pdf) |
 
@@ -155,7 +157,7 @@ At $0.0066 a case on average, the team's $50 of credits covers about 7,500 plans
 
 ## Limits (honest)
 
-- The rules are simplified and fixed (for example 75% on gold, 3 days for PF). Real banks differ; RUBRIC.md states each rule and where it comes from.
+- The rules are simplified defaults (for example 75% on gold, 3 days for PF). Real banks differ, so a document that states its own loan-to-value, loan rate or payout time replaces the default and is cited by line (RUBRIC.md section 5b); without one, the default applies. Processing fees and a gold loan's minimum interest period are not modelled yet.
 - Banks, insurer, EPFO and messages are simulated. Payouts run on a demo clock (`DEMO_TIME_SCALE=60`: one bank hour passes in a minute).
 - Arrival times are fixed per source type (gold loan 2 h, PF 72 h). Branch opening hours and bank holidays are not modelled yet.
 - Curefund sees only the sources in the file. It flags a passbook that disagrees with the file, but it cannot detect a perfect forgery; reading balances through Account Aggregator would close both gaps.

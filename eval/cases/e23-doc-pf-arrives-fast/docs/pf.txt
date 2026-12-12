@@ -1,0 +1,3 @@
+EPF claim status (SYNTHETIC)
+Withdrawable for medical treatment: 100000
+Settlement time: 3 hours

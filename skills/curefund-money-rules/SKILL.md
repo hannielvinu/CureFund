@@ -24,8 +24,13 @@ Use these rules exactly. Never estimate a figure yourself: the `curefund` MCP to
 
 - `fd` has `lien = yes` (already pledged)
 - `health_insurance` is still in its waiting period on the admission date
-- its document disagrees with family.csv
+- `health_insurance` is reimbursement only (it pays after discharge, never the deposit)
+- its document disagrees with family.csv, or states a rule value that is unreadable or given twice differently (ask the family)
 - it is a `loan_app` (shown only to compare what panic would cost)
+
+## A document beats the table
+
+If a source's document states its own `Loan to value`, `Loan rate`, `Settlement time` (or `Payout time`) or `Claim type`, that value replaces the table above for that source. Say so and cite the line, for example: "your EPF slip says 3 hours (docs/pf.txt line 2), so the PF pays the desk now".
 
 ## How the plan is made
 

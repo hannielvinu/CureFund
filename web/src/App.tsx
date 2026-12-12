@@ -29,6 +29,7 @@ const LABEL: Record<string, string> = {
 const STOP: Record<string, string> = {
   WAITING_PERIOD: 'Waiting period not over', FD_ALREADY_PLEDGED: 'Already pledged', DOC_MISMATCH: 'Document disagrees',
   NOTHING_AVAILABLE: 'Nothing available', NEVER_AUTO: 'Never used',
+  REIMBURSEMENT_ONLY: 'Pays after discharge, not now', DOC_UNCLEAR: 'Document unclear: please confirm',
 };
 const ROLE: Record<Role, { text: string; cls: string }> = {
   pay_now: { text: 'Pays the hospital now', cls: 'chip-teal' },

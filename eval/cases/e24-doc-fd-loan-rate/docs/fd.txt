@@ -1,0 +1,4 @@
+FD receipt (SYNTHETIC)
+Principal: 120000
+Lien marked: no
+Loan rate: 12% p.a.

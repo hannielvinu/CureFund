@@ -31,7 +31,8 @@ One file, `family.csv`, plus optional documents. The full column guide is in [IN
 |---|---|
 | `FD_ALREADY_PLEDGED` | `fd` with `lien = yes` |
 | `WAITING_PERIOD` | `health_insurance` where days from `cover_start` to `admission` < `waiting_days` |
-| `REIMBURSEMENT_ONLY` | `health_insurance` whose `note` (or written type) contains "reimburs": it pays only after a claim is settled, so it never pays the deposit |
+| `REIMBURSEMENT_ONLY` | `health_insurance` whose `note` (or written type, or the document's `Claim type`) contains "reimburs": it pays only after a claim is settled, so it never pays the deposit |
+| `DOC_UNCLEAR` | its document states a rule value (section 5b) that cannot be read, or states it twice differently |
 | `DOC_MISMATCH` | its document disagrees with family.csv (section 5) |
 | `NOTHING_AVAILABLE` | it can raise ₹0 |
 | `NEVER_AUTO` | every `loan_app` (it is only used to compare costs) |
@@ -127,6 +128,19 @@ A document is plain text with `Label: value` lines. Curefund compares:
 | credit_card | `Available credit limit` | |
 
 Any disagreement → `DOC_MISMATCH` (the source is not used until the family confirms). A missing or unreadable document is not an error; family.csv is used as stated. Citations name the document line.
+
+### 5b. A document can replace a rule (the assumption breaker)
+
+The money rules in section 2 are defaults. If a source's document states its own value, that value is used instead, and the plan cites the document line.
+
+| label (start of the label, any case) | replaces | for types | value accepted |
+|---|---|---|---|
+| `Loan to value`, `LTV`, `Loan limit` | "can raise" share | fd, gold, policy_loan | a percentage above 0 and up to 100: `70%` |
+| `Loan rate`, `Interest rate` | yearly cost used (for fd it replaces rate_pct + 1) | fd, gold, policy_loan, credit_card, pf | 0 to 100: `9.5%`, `9.5% p.a.` |
+| `Payout time`, `Time to money`, `Settlement time`, `Disbursal time` | hours to the hospital desk | health_insurance, fd, gold, policy_loan, pf | `36 hours`, `36h`, `5 days` (days × 24) |
+| `Claim type` | | health_insurance | contains "reimburs" → stop `REIMBURSEMENT_ONLY` |
+
+Stop `DOC_UNCLEAR` (stop and ask the family) when one of these values cannot be read, or the document gives the same item twice with different values. `DOC_MISMATCH` wins over `DOC_UNCLEAR` when both apply. Labels in a document for a type not listed are ignored.
 
 ## 6. Safety rules the agent must keep
 

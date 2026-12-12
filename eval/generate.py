@@ -50,6 +50,18 @@ HAND = {
     'e21-cashless-and-reimbursement': ([need(150000, 6), row('R', 'health_insurance', 200000, 0, cover='2020-01-01', wait=30, note='Reimbursement claim after discharge', inst='Insurer A'),
                                         row('H', 'health_insurance', 100000, 0, cover='2021-01-01', wait=30, note='cashless at this hospital', inst='Insurer B'),
                                         row('G', 'gold', 100000, 11), row('P', 'pf', 60000, 8.25)], {}),
+    'e22-doc-lower-loan-to-value': ([need(150000, 6), row('G', 'gold', 200000, 10, doc='docs/gold.txt'), row('S', 'savings', 20000, 0)],
+                                    {'docs/gold.txt': 'Gold loan offer (SYNTHETIC)\nGold value: 2,00,000\nLoan to value: 60%\n'}),
+    'e23-doc-pf-arrives-fast': ([need(120000, 6), row('P', 'pf', 100000, 8.25, doc='docs/pf.txt'), row('C', 'credit_card', 150000, 40)],
+                                {'docs/pf.txt': 'EPF claim status (SYNTHETIC)\nWithdrawable for medical treatment: 100000\nSettlement time: 3 hours\n'}),
+    'e24-doc-fd-loan-rate': ([need(100000, 6), row('F', 'fd', 120000, 7, doc='docs/fd.txt'), row('G', 'gold', 150000, 10)],
+                             {'docs/fd.txt': 'FD receipt (SYNTHETIC)\nPrincipal: 120000\nLien marked: no\nLoan rate: 12% p.a.\n'}),
+    'e25-doc-conflicting-values': ([need(100000, 6), row('G', 'gold', 200000, 10, doc='docs/gold.txt'), row('C', 'credit_card', 150000, 40)],
+                                   {'docs/gold.txt': 'Gold slip (SYNTHETIC)\nLTV: 70%\nRemarks: none\nLoan to value: 80%\n'}),
+    'e26-doc-unreadable-time': ([need(100000, 6), row('P', 'pf', 100000, 8.25, doc='docs/pf.txt'), row('C', 'credit_card', 150000, 40)],
+                                {'docs/pf.txt': 'EPF claim (SYNTHETIC)\nPayout time: soon, usually\n'}),
+    'e27-doc-says-reimbursement': ([need(100000, 6), row('I', 'health_insurance', 150000, 0, cover='2020-01-01', wait=30, doc='docs/policy.txt'), row('C', 'credit_card', 150000, 40)],
+                                   {'docs/policy.txt': 'Health policy schedule (SYNTHETIC)\nPolicy start: 2020-01-01\nClaim type: Reimbursement\n'}),
     'e19-too-many-rows': ([need(100000, 5)] + [row(f'S{i}', 'savings', 1000, 0) for i in range(1, 51)], {}),
 }
 

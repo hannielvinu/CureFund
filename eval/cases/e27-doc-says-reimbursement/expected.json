@@ -1,0 +1,20 @@
+{
+ "status": "ok",
+ "allocations": [
+  {
+   "id": "C",
+   "role": "pay_now",
+   "amount": 100000
+  }
+ ],
+ "shortfall": 0,
+ "familyCost": 9863,
+ "loanAppCost": null,
+ "stops": [
+  {
+   "id": "I",
+   "code": "REIMBURSEMENT_ONLY"
+  }
+ ],
+ "problems": []
+}

@@ -1,0 +1,3 @@
+Health policy schedule (SYNTHETIC)
+Policy start: 2020-01-01
+Claim type: Reimbursement

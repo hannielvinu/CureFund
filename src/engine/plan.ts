@@ -69,10 +69,16 @@ function daysBetween(a: string, b: string): number {
 export function assess(src: SourceRow, admission: string, deadlineHours: number, docText?: string): Assessed {
   const rule = RULES[src.type];
   const doc = checkDocument(src, docText);
-  const rate = rule.fixedRate !== null ? rule.fixedRate : src.ratePct + rule.rateAdd;
-  let available = rupees(src.amount * rule.share);
+  const ov = (f: string) => doc.overrides.find(o => o.field === f);
+  const shareO = ov('share'), rateO = ov('rate'), hoursO = ov('hours'), claimO = ov('claim');
+  const share = shareO ? (shareO.value as number) : rule.share;
+  const rate = rateO ? (rateO.value as number) : rule.fixedRate !== null ? rule.fixedRate : src.ratePct + rule.rateAdd;
+  const hours = hoursO ? (hoursO.value as number) : rule.hours;
+  let available = rupees(src.amount * share);
   let stop: Assessed['stop'] = null;
-  let formula = rule.share === 1 ? `${src.amount}` : `${rule.share * 100}% × ${src.amount} = ${available}`;
+  let formula = share === 1 ? `${src.amount}` : `${Math.round(share * 10000) / 100}% × ${src.amount} = ${available}`;
+  const used = [shareO, rateO, hoursO].filter((o): o is NonNullable<typeof o> => !!o);
+  if (used.length) formula += ` (from ${src.docRef}: ${used.map(o => `line ${o.line} "${o.text}"`).join('; ')}; replaces the built-in rule)`;
   if (src.type === 'fd' && src.lien) {
     stop = { code: 'FD_ALREADY_PLEDGED', message: `This FD is already pledged (lien = yes), so it cannot secure a new loan.` };
   }
@@ -82,8 +88,11 @@ export function assess(src: SourceRow, admission: string, deadlineHours: number,
       stop = { code: 'WAITING_PERIOD', message: `Cover started ${src.coverStart}; on admission (${admission}) only ${served} of the ${src.waitingDays} waiting days have passed, so this cover cannot be used for this treatment.` };
     }
   }
-  if (src.type === 'health_insurance' && src.reimbursementOnly) {
+  if (src.type === 'health_insurance' && (src.reimbursementOnly || claimO?.value === 'reimbursement')) {
     stop = { code: 'REIMBURSEMENT_ONLY', message: 'This policy pays back only after the bill is settled and the claim approved, so it cannot pay the deposit. Not counted. Claim it after discharge and use it to repay the costliest loan first. If the insurer confirms cashless at this hospital, change the row\'s type to cashless.' };
+  }
+  if (doc.unclear) {
+    stop = { code: 'DOC_UNCLEAR', message: doc.unclear };
   }
   if (doc.status === 'mismatch') {
     stop = { code: 'DOC_MISMATCH', message: doc.message };
@@ -96,9 +105,9 @@ export function assess(src: SourceRow, admission: string, deadlineHours: number,
   if (!usable) { formula += ' → not usable'; }
   return {
     id: src.id, row: src.row, type: src.type, label: rule.label, institution: src.institution, holder: src.holder,
-    stated: src.amount, available: usable ? available : 0, ratePct: Math.round(rate * 100) / 100, hours: rule.hours,
-    inTime: rule.hours <= deadlineHours, usable, stop, downside: rule.downside, formula,
-    cite: `family.csv row ${src.row}${doc.status === 'match' ? ` · ${src.docRef} line ${doc.checks[0].line}` : ''}`,
+    stated: src.amount, available: usable ? available : 0, ratePct: Math.round(rate * 100) / 100, hours,
+    inTime: hours <= deadlineHours, usable, stop, downside: rule.downside, formula,
+    cite: `family.csv row ${src.row}${doc.status === 'match' ? ` · ${src.docRef} line ${(doc.checks[0] ?? doc.overrides[0])?.line ?? 1}` : ''}`,
     doc,
   };
 }

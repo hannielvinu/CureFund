@@ -43,7 +43,7 @@ Principal: 100000
 Lien marked: no
 ```
 
-If a document disagrees with family.csv, that source is held back until the family confirms. Labels Curefund reads are listed in [RUBRIC.md](RUBRIC.md#5-documents-optional).
+If a document disagrees with family.csv, that source is held back until the family confirms. A document can also state the lender's own terms (`Loan to value: 70%`, `Loan rate: 9.5%`, `Settlement time: 3 hours`, `Claim type: Reimbursement`); these replace Curefund's default rules and are cited by line. If such a value is unreadable or given twice differently, Curefund stops and asks. Labels Curefund reads are listed in [RUBRIC.md](RUBRIC.md#5-documents-optional).
 
 ## Three samples
 

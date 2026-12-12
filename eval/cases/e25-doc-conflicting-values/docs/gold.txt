@@ -1,0 +1,4 @@
+Gold slip (SYNTHETIC)
+LTV: 70%
+Remarks: none
+Loan to value: 80%
