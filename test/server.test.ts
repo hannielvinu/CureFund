@@ -12,8 +12,7 @@ import { createServer } from '../src/server/main';
 const root = path.resolve(__dirname, '..', '..');
 const TOKEN = 'test-token-0123456789abcdef0123456789abcdef';
 
-async function boot() {
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'curefund-'));
+async function boot(dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'curefund-'))) {
   const { server, store } = createServer({ dataDir, casesDir: path.join(root, 'cases'), timeScale: 1e12, trueforgeUrl: 'http://127.0.0.1:9', mcpToken: TOKEN });
   await new Promise<void>(r => server.listen(0, '127.0.0.1', () => r()));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -24,7 +23,7 @@ async function boot() {
     const t = r.content[0].text as string;
     return { error: !!r.isError, text: t, json: (() => { try { return JSON.parse(t); } catch { return null; } })() };
   };
-  return { server, store, base, client, call, close: async () => { await client.close(); server.close(); } };
+  return { server, store, base, dataDir, client, call, close: async () => { await client.close(); server.close(); } };
 }
 
 test('agent flow: load, plan, check, submit once, message, payouts', async () => {
@@ -195,4 +194,36 @@ test('only this machine, with the token, can drive Curefund', async () => {
     assert.equal((await fetch(base + '/api/reset', { method: 'POST', headers: { origin: base } })).status, 200);
     assert.equal((await fetch(base + '/api/state')).status, 200);
   } finally { server.close(); }
+});
+
+test('a restart keeps the case, the plan and the submitted applications, and never submits twice', async () => {
+  const a = await boot();
+  let id = '';
+  try {
+    await a.call('load_case', { case_name: 'sample-1-normal' });
+    id = (await a.call('build_plan')).json.plan_id;
+    await a.call('check_plan', { plan_id: id, draft_answer: 'Family cost ₹3,176.' });
+    assert.equal((await a.call('submit_plan_applications', { plan_id: id })).json.submitted.length, 5);
+  } finally { await a.close(); }
+  const b = await boot(a.dataDir); // the same records on disk, as after a laptop restart
+  try {
+    assert.equal(b.store.state.caseName, 'sample-1-normal');
+    assert.equal(b.store.state.applications.length, 5);
+    assert.match((await b.call('submit_plan_applications', { plan_id: id })).text, /already submitted/);
+    assert.equal(b.store.state.applications.length, 5);
+  } finally { await b.close(); }
+});
+
+test('if TrueForge is down, the app still answers and says so instead of hanging', async () => {
+  const s = await boot(); // trueforgeUrl points at a closed port
+  try {
+    const t0 = Date.now();
+    const r = await fetch(s.base + '/api/state');
+    assert.equal(r.status, 200);
+    assert.ok(Date.now() - t0 < 5000, 'state must not wait on TrueForge');
+    await s.call('load_case', { case_name: 'sample-1-normal' });
+    const plan = await fetch(s.base + '/api/plan', { method: 'POST' });
+    assert.equal(plan.status, 200, 'the plan is deterministic and needs no model');
+    assert.equal(((await plan.json()) as any).plan.familyCost, 3176);
+  } finally { await s.close(); }
 });

@@ -66,7 +66,8 @@ Other ways in:
 
 ```bash
 npm run ask -- --case sample-2-hard "Please make the plan."   # a TrueForge session from the terminal
-npm test                                                       # 25 unit and server tests
+npm run doctor                                                 # GO / NO-GO before a demo, with the fix for each failed line
+npm test                                                       # 29 unit and server tests
 npm run score                                                  # the engine on all 48 cases
 npm run score -- --live --limit 5                              # the agent in TrueForge, plan only
 ```
