@@ -12,7 +12,8 @@ const must = [
 ];
 for (const f of must) if (!fs.existsSync(path.join(root, f))) problems.push(`missing ${f}`);
 
-const cases = fs.existsSync(path.join(root, 'eval', 'cases')) ? fs.readdirSync(path.join(root, 'eval', 'cases')).length : 0;
+const countDir = d => fs.existsSync(path.join(root, d)) ? fs.readdirSync(path.join(root, d)).length : 0;
+const cases = countDir('cases') + countDir(path.join('eval', 'cases'));
 if (cases < 10) problems.push(`only ${cases} test cases (need at least 10)`);
 
 // README setup: at most 10 commands in the "Run it" block.

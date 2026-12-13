@@ -33,9 +33,28 @@ export interface ServerState {
   events: { at: string; kind: string; text: string }[];
   /** Sources the agent (or a subagent) has checked for the active case, for the live Money Map. */
   assessedIds: string[];
+  /** Live mode: real services (hospital, lenders, insurer, relatives' phones). See src/server/live.ts. */
+  live: LiveState;
 }
 
-const empty = (): ServerState => ({ caseName: null, caseCsv: null, caseDocs: {}, plans: {}, latestPlanId: null, applications: [], outbox: [], schedules: [], events: [], assessedIds: [] });
+export interface LiveItem {
+  key: string; sourceId: string; holder: string; type: string; role: string; amount: number;
+  kind: 'payment' | 'preauth' | 'loan' | 'late';
+  status: 'requested' | 'pending' | 'disbursed' | 'paid' | 'approved' | 'failed' | 'declined';
+  ref: string; payUrl: string; reason: string | null; at: string;
+}
+export interface LiveState {
+  admissionId: string | null; deadlineAt: string | null; clearedAt: string | null;
+  declined: Record<string, string>; items: LiveItem[];
+  relatives: Record<string, { code: string; chatId?: number; inbox: { at: string; text: string; payUrl?: string; itemKey?: string }[] }>;
+  need: { amount: number; hours: number; patient: string; hospital: string } | null;
+  sessionId: string | null;
+  /** Papers read by the camera (see papers.ts); photos themselves are kept in memory only. */
+  papers?: unknown[];
+}
+export const emptyLive = (): LiveState => ({ admissionId: null, deadlineAt: null, clearedAt: null, declined: {}, items: [], relatives: {}, need: null, sessionId: null });
+
+const empty = (): ServerState => ({ caseName: null, caseCsv: null, caseDocs: {}, plans: {}, latestPlanId: null, applications: [], outbox: [], schedules: [], events: [], assessedIds: [], live: emptyLive() });
 
 export class Store {
   state: ServerState;
@@ -82,6 +101,7 @@ export class Store {
     this.state.caseDocs = docs;
     this.state.latestPlanId = null;
     this.state.assessedIds = [];
+    this.state.live = { ...emptyLive(), relatives: this.state.live?.relatives ?? {}, need: this.state.live?.need ?? null, papers: this.state.live?.papers ?? [] };
     this.log('case', `Case "${name}" loaded (${Object.keys(docs).length} documents).`);
   }
 
@@ -92,7 +112,7 @@ export class Store {
 
   buildPlan(): { planId: string; plan: Plan } {
     const c = this.activeCase();
-    const plan = planCase(c);
+    const plan = planCase(c, this.state.live.declined);
     const planId = 'P-' + createHash('sha256').update(c.csv + JSON.stringify(c.docs) + JSON.stringify(plan.allocations)).digest('hex').slice(0, 10);
     this.state.plans[planId] = { plan, builtAt: new Date().toISOString(), checked: this.state.plans[planId]?.checked ?? false };
     this.state.latestPlanId = planId;

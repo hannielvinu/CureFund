@@ -11,10 +11,11 @@ A TrueForge finance agent. It reads one file of what a family has (savings, heal
 | Try a case in 60 seconds | [Run it](#run-it) → open http://127.0.0.1:8794 → pick "Ramesh, heart attack" → type "Please help" |
 | Make your own case | [INPUT_CARD.md](INPUT_CARD.md): one `family.csv`, three samples |
 | How a case is judged | [RUBRIC.md](RUBRIC.md): every rule, a worked example, what counts as correct |
-| Score it | `npm run score` (engine, 54 cases) · `npm run score -- --live` (the agent in TrueForge) |
+| Watch it live across phones | [The live network](#the-live-network): voice, camera, thumbs-up approval; a real hospital desk, insurer and lenders as separate systems |
+| Score it | `npm run score` (engine, 57 cases) · `npm run score -- --live` (the agent in TrueForge) |
 | The TrueForge agent | [agent/curefund.agent.json](agent/curefund.agent.json) · Skill: [skills/curefund-money-rules](skills/curefund-money-rules/SKILL.md) |
 
-All people, banks and amounts in this repo are synthetic. Banks, insurer, EPFO and the message outbox are simulated; no real money moves.
+All people, banks and amounts in this repo are synthetic. The hospital, banks, insurer and EPFO are simulated systems; payments use Razorpay **test mode** or an offline test gateway. No real money moves.
 
 ## Why Curefund, and not what exists
 
@@ -60,6 +61,8 @@ npm start
 
 `npm start` runs everything: the Curefund server (MCP tools, mock institutions, the web app) on **http://127.0.0.1:8794**, a pinned TrueForge (`@truefoundry/trueforge@0.188.0`) on http://127.0.0.1:8790, and loads the `curefund` agent into it. Ctrl+C stops it all.
 
+**Input card (what a test input looks like).** One `family.csv`: a `need` row (the deposit, with `deadline_hours=…` in its note) and one row per money source the family has: `savings`, `health_insurance`, `fd`, `gold`, `credit_card`, `policy_loan`, `pf` or `loan_app`, each with an amount, a yearly rate for loans, and optional `lien`, `cover_start`, `waiting_days`, `limit_today` and a `doc_ref` to a supporting text document. Amounts may be written `300000`, `₹3,00,000`, `3 lakh` or `3L`. Up to 50 rows. Three samples are in [cases/](cases); the full card is [INPUT_CARD.md](INPUT_CARD.md) and the expected answer for any input can be worked out by hand from [RUBRIC.md](RUBRIC.md).
+
 In the app, a family with no spreadsheet presses **Type in what your family has**: the hospital's deposit and deadline, then one tap per kind of money (savings, insurance, FD, gold, PF, card, life policy, a loan-app offer). The form writes the same `family.csv` and goes through the same parser and checks as an upload, and it can save the file too.
 
 Other ways in:
@@ -67,10 +70,37 @@ Other ways in:
 ```bash
 npm run ask -- --case sample-2-hard "Please make the plan."   # a TrueForge session from the terminal
 npm run doctor                                                 # GO / NO-GO before a demo, with the fix for each failed line
-npm test                                                       # 29 unit and server tests
-npm run score                                                  # the engine on all 54 cases
+npm test                                                       # 36 unit, server and live-network tests
+npm run score                                                  # the engine on all 57 cases
+npm run live                                                   # the whole live network end to end (needs npm start)
 npm run score -- --live --limit 5                              # the agent in TrueForge, plan only
 ```
+
+## The live network
+
+The same agent, used the way a family at a hospital would: from phones, with every other party a **separate running system** with its own database and screen. Nothing is a slideshow: each screen changes because another system sent it a message.
+
+| System | Port | What it is |
+|---|---|---|
+| City Hospital billing | 8801 | admissions, deposit clock, payment links (Razorpay test mode, or an offline test gateway with Razorpay's test UPI IDs), cashless requests to the insurer, "deposit cleared" |
+| Star Health, SBI, Muthoot, EPFO, LIC | 8811–8815 | each an officer console: requests arrive, an officer approves or declines, or they are decided automatically after the usual time (sped up by `DEMO_TIME_SCALE`) |
+| Curefund | 8794 | the MCP tools, the family's phone app, each relative's page, the live board |
+| Gateway | 8800 | the only public door (via `npm run tunnel`, an https address for phones) |
+| TrueForge | 8790 | the `curefund` agent and the `curefund-reader` agent |
+
+**What happens** (run it yourself with `npm run live`, or by hand with the phones):
+
+1. **Voice.** The family taps the mic and says "My father is at City Hospital, they want 3 lakh in 6 hours." The phone reads it back; a thumbs-up confirms.
+2. **Camera.** They show each paper (passbook, insurance card, gold slip). Each photo goes to the `curefund-reader` agent in TrueForge, which copies the lines exactly with where each sits on the photo, through the `record_paper` tool. Curefund's code, not the model, turns lines into amounts, limits and dates; a missing line is asked for again, never guessed.
+3. **Plan.** The `curefund` agent plans and checks it as usual. Every rupee on the phone is tappable: **tap it and the photo opens with that exact line boxed.**
+4. **Approval.** `start_live_payments` needs TrueForge approval. The family gives it with a thumbs-up held for one second (MediaPipe hand gestures, on the phone) or a tap.
+5. **Real systems move.** The hospital opens the admission and its clock, files cashless with the insurer's system, and sends each relative a payment link (Telegram if `TELEGRAM_BOT_TOKEN` is set, otherwise their own web page). Lenders get loan requests on their consoles.
+6. **Something goes wrong**, as it does: an officer declines, a payment fails, a relative taps "I can't pay". The hospital or lender calls Curefund back; Curefund marks that source declined and **tells the TrueForge agent, which re-plans on its own**, checks the new plan and asks the family again. Only the missing money is requested; nothing is requested twice.
+7. **Cleared.** When the hospital's own system has received the deposit, it says so; every phone and the board show it.
+
+Photos stay in memory only and are dropped on reset or restart. Screens other than payment links and relative pages need the demo key (shown as a QR code on the board).
+
+**Run it with phones:** `npm start`, then `npm run tunnel` in a second terminal (needs [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/)), then open the printed Live board link on the projector and scan its QR codes. Optional in `.env`: `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` (Test Mode keys only, `rzp_test_…`; live keys are refused) and `TELEGRAM_BOT_TOKEN`.
 
 ## How it works
 
@@ -117,10 +147,11 @@ Measured on 8 Dec 2026 unless a line gives another date. Commands to reproduce a
 
 | What | Result | Reproduce |
 |---|---|---|
-| Engine on all cases (3 samples + 27 edge cases + 24 random families), 12 Dec | **54 / 54** match the answers of an independent Python implementation written from RUBRIC.md alone | `npm run score` |
+| Engine on all cases (3 samples + 30 edge cases + 24 random families), 13 Dec | **57 / 57** match the answers of an independent Python implementation written from RUBRIC.md alone | `npm run score` |
 | Messy spreadsheets: 300 random families, each rewritten with a random mix of 10 messy formats (headers, dates, ₹ and lakh amounts, type spellings, extra columns), 12 Dec | **300 / 300** match the reference | `python3 eval/redteam.py --n 300 --seed 7 && npm run score -- --cases eval/redteam-cases` |
 | Rule breaker: the PF document says "Settlement time: 3 hours" instead of the 3-day rule ([e23](eval/cases/e23-doc-pf-arrives-fast)) | the PF pays the desk now and the plan cites the line; an unreadable or contradictory value stops and asks ([e25](eval/cases/e25-doc-conflicting-values), [e26](eval/cases/e26-doc-unreadable-time)) | `npm run score` |
-| Unit and server tests | **29 / 29** | `npm test` |
+| Unit, server and live-network tests, 13 Dec | **36 / 36** | `npm test` |
+| **Live network end to end**, 13 Dec: 3 photographed papers read by the TrueForge reader, plan checked, thumbs-up approval, the insurer's officer declines, the agent re-plans on its own, the gold lender approves, two relatives pay their links (test UPI), the hospital clears ₹3,00,000 | **PASS in 50 s**, 2 approvals; each paper read in about 10 s; the re-planned gold loan costs ₹2,441 at the 9.9% printed on its slip | `npm run live` |
 | **Live agent in TrueForge on every case** (the 46 cases of 8 Dec), plan only, Claude Haiku 5.5 via the TrueFoundry AI Gateway | **46 / 46** correct plans, checked, every figure traced, held-back sources named, nothing sent. 737 s in total (about 16 s a case), **$0.30 for all 46** as billed by the gateway | `npm run score -- --live` |
 | Live agent on an unseen spreadsheet export (Excel headers, `16/12/2026` dates, `8h` deadline, pledged FD, duplicate row): [test/fixtures/spreadsheet-export.csv](test/fixtures/spreadsheet-export.csv) | correct plan line for line (₹2,595 vs ₹27,616), 6 parallel sub-agents (the duplicate row gets none), checked, 23 s, $0.011 | upload it in the app, type "Please help" |
 | Full flow in the web app (sample 1): plan → 3 approvals → 5 applications, Hindi + English message, payout schedule | works end to end | see [Demo](#demo) |
@@ -133,8 +164,8 @@ At $0.0066 a case on average, the team's $50 of credits covers about 7,500 plans
 | Must-have | How Curefund meets it |
 |---|---|
 | Runs in a TrueForge session that is shown | Every run is a TrueForge session, embedded in the app and listed in TrueForge's own UI; `npm run ask` prints the session id |
-| Uses an MCP tool | The Curefund MCP server (10 tools) is registered in TrueForge as `curefund` |
-| TrueForge tool approval for consequential steps | Submitting applications, messaging a relative and starting payout tracking each need "Approve once"; the server also refuses unchecked, stale or repeated actions |
+| Uses an MCP tool | The Curefund MCP server (12 tools) is registered in TrueForge as `curefund` |
+| TrueForge tool approval for consequential steps | Submitting applications, messaging a relative, starting payout tracking and starting live payments each need approval (in TrueForge, or by thumbs-up on the family's phone, which answers the same TrueForge approval); the server also refuses unchecked, stale or repeated actions |
 | Every figure traced | Every amount carries `family.csv row N` and, when a document is given, `docs/<file> line L`; `check_plan` refuses any ₹ figure the engine did not produce |
 | Works on unseen inputs built from our rubric | [INPUT_CARD.md](INPUT_CARD.md) + [RUBRIC.md](RUBRIC.md) let anyone build a case and work out the answer by hand; header names and Indian amount formats ("₹3,00,000", "1.5 lakh", "12k") are understood; bad rows are named, never guessed |
 
@@ -143,7 +174,7 @@ At $0.0066 a case on average, the team's $50 of credits covers about 7,500 plans
 | Public repo, tag `finale` | this repo |
 | README with ≤ 10 setup commands, `.env.example` | [Run it](#run-it) (6 commands), [.env.example](.env.example) |
 | Input card + 3 samples | [INPUT_CARD.md](INPUT_CARD.md), [cases/](cases) |
-| ≥ 10 test cases, one command prints the score | 54 cases in [cases/](cases) and [eval/cases/](eval/cases); `npm run score` |
+| ≥ 10 test cases, one command prints the score | 57 cases in [cases/](cases) and [eval/cases/](eval/cases); `npm run score` |
 | Test-case rubric | [RUBRIC.md](RUBRIC.md) |
 | One-page brief, ≤ 6 slides | [docs/brief.pdf](docs/brief.pdf), [docs/slides.pdf](docs/slides.pdf) |
 
@@ -153,12 +184,15 @@ At $0.0066 a case on average, the team's $50 of credits covers about 7,500 plans
 - **Data is data.** Text in a row or document that tries to instruct the agent ("ignore previous rules…") is flagged by row and never followed (case `e09`).
 - **Approval is enforced twice**: by TrueForge before the tool runs, and by the server, which only accepts a plan id that passed `check_plan`, matches the current file and hasn't been sent before.
 - **No hidden shortfall.** If the family's money is not enough in time, the exact gap is stated with safe next steps (a payment plan or a lower deposit at the hospital, government schemes such as PM-JAY if eligible).
+- **The live network is locked down.** Internal APIs need a secret only this machine knows; the public gateway exposes only payment links and relative pages (unguessable links) and screens that need the demo key; other sites cannot post to it. Razorpay live keys are refused; a payment is settled once and confirmed with Razorpay's API, not just the browser.
+- **Photos never touch the disk.** Paper photos are kept in memory for tap-to-proof and dropped on reset or restart.
 - **No keys in the repo.** `.env` is git-ignored; CI fails if a key-shaped string is committed.
 
 ## Limits (honest)
 
 - The rules are simplified defaults (for example 75% on gold, 3 days for PF). Real banks differ, so a document that states its own loan-to-value, loan rate or payout time replaces the default and is cited by line (RUBRIC.md section 5b); without one, the default applies. Processing fees and a gold loan's minimum interest period are not modelled yet.
-- Banks, insurer, EPFO and messages are simulated. Payouts run on a demo clock (`DEMO_TIME_SCALE=60`: one bank hour passes in a minute).
+- The hospital, banks, insurer and EPFO are simulated systems (separate processes with their own records), not real institutions. Payments go to Razorpay test mode or an offline test gateway. Payouts run on a demo clock (`DEMO_TIME_SCALE=60`: one bank hour passes in a minute).
+- Phones need an https address for the camera and microphone; `npm run tunnel` uses a free Cloudflare quick tunnel, which some networks block (use a phone hotspot). Voice input uses the browser's speech recognition (Chrome); typing works everywhere.
 - Arrival times are fixed per source type (gold loan 2 h, PF 72 h). Branch opening hours and bank holidays are not modelled yet.
 - Curefund sees only the sources in the file. It flags a passbook that disagrees with the file, but it cannot detect a perfect forgery; reading balances through Account Aggregator would close both gaps.
 - On a free-tier model a plan takes about 2 minutes; on the TrueFoundry gateway about 16 s. The plan itself is computed deterministically in milliseconds.

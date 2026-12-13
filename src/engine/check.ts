@@ -63,8 +63,8 @@ export function planInvariants(plan: Plan): string[] {
 export interface RecheckResult { ok: boolean; differences: string[]; invariantErrors: string[] }
 
 /** Rebuild from the raw file and compare with a plan that someone (e.g. the agent) reports. */
-export function recheck(familyCsv: string, reported: Pick<Plan, 'allocations' | 'familyCost' | 'shortfall' | 'status'>, docs: Record<string, string> = {}): RecheckResult {
-  const truth = buildPlan(parseFamilyCsv(familyCsv), docs);
+export function recheck(familyCsv: string, reported: Pick<Plan, 'allocations' | 'familyCost' | 'shortfall' | 'status'>, docs: Record<string, string> = {}, declined: Record<string, string> = {}): RecheckResult {
+  const truth = buildPlan(parseFamilyCsv(familyCsv), docs, declined);
   const differences: string[] = [];
   if (truth.status !== reported.status) differences.push(`status: expected ${truth.status}, got ${reported.status}`);
   if (truth.shortfall !== reported.shortfall) differences.push(`shortfall: expected ${truth.shortfall}, got ${reported.shortfall}`);

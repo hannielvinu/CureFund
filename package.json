@@ -17,7 +17,9 @@
     "score": "tsc -p . && node out/scripts/score.js",
     "web:build": "npm ci --prefix web && npm run build --prefix web",
     "check": "node scripts/check-deliverables.mjs",
-    "doctor": "tsc -p . && node scripts/doctor.mjs"
+    "doctor": "tsc -p . && node scripts/doctor.mjs",
+    "tunnel": "node scripts/tunnel.mjs",
+    "live": "tsc -p . && node scripts/live-smoke.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",

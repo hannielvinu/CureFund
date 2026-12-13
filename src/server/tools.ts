@@ -5,7 +5,10 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { randomBytes } from 'node:crypto';
 import { Store, Application } from './store';
-import { RULES, deskSheet, familyMessage, numberGuard, recheck, summarize, inr, requiredMentions, missingMentions } from '../engine';
+import type { LiveEnv } from './live';
+import { startLive, liveSummary } from './live';
+import type { Papers } from './papers';
+import { RULES, planCase, deskSheet, familyMessage, numberGuard, recheck, summarize, inr, requiredMentions, missingMentions } from '../engine';
 
 const RO = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
 const WRITE = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
@@ -13,7 +16,7 @@ const text = (o: unknown) => ({ content: [{ type: 'text' as const, text: typeof 
 const fail = (m: string) => ({ content: [{ type: 'text' as const, text: m }], isError: true });
 const ref = (p: string) => `${p}-${randomBytes(3).toString('hex').toUpperCase()}`;
 
-export interface ToolEnv { store: Store; timeScale: number; trueforgeUrl: string; agentName: string }
+export interface ToolEnv { store: Store; timeScale: number; trueforgeUrl: string; agentName: string; live?: LiveEnv; papers?: Papers }
 
 export function buildMcp(env: ToolEnv): McpServer {
   const { store } = env;
@@ -86,7 +89,7 @@ export function buildMcp(env: ToolEnv): McpServer {
   }, guard(async ({ plan_id, draft_answer }) => {
     const { plan } = store.getPlan(plan_id);
     const c = store.activeCase();
-    const r = recheck(c.csv, plan, c.docs);
+    const r = recheck(c.csv, plan, c.docs, store.state.live.declined);
     const g = numberGuard(draft_answer, plan);
     const missing = missingMentions(draft_answer, plan);
     const ok = r.ok && g.ok && r.invariantErrors.length === 0 && missing.length === 0;
@@ -114,7 +117,7 @@ export function buildMcp(env: ToolEnv): McpServer {
     if (plan.status === 'stop') return fail(`Cannot submit: ${plan.stopReason}`);
     if (store.state.applications.some(a => a.planId === plan_id)) return fail('These applications were already submitted. Nothing was sent twice.');
     // Recompute from the file at the moment of submission: what is sent is what the engine says, nothing else.
-    const fresh = recheck(store.activeCase().csv, plan, store.activeCase().docs);
+    const fresh = recheck(store.activeCase().csv, plan, store.activeCase().docs, store.state.live.declined);
     if (!fresh.ok) return fail(`Refused: the plan no longer matches the file (${fresh.differences.join('; ')}).`);
     const now = Date.now();
     const sent: Application[] = plan.allocations.map(a => ({
@@ -188,6 +191,47 @@ export function buildMcp(env: ToolEnv): McpServer {
     store.state.schedules.push({ planId: plan_id, scheduleId, createdAt: new Date().toISOString() });
     store.log('schedule', `Hourly payout tracking ${scheduleId} started for ${plan_id}.`);
     return text({ schedule_id: scheduleId, cadence: 'hourly (Asia/Kolkata)', note: 'Visible under Schedules in TrueForge ("Run now" checks immediately). It stops by itself once everything is credited.' });
+  }));
+
+  s.registerTool('start_live_payments', {
+    description: 'CONSEQUENTIAL, live mode: carries out the verified plan with the real systems: opens the admission at City Hospital\'s billing system, sends each payer their own payment link (Razorpay test mode) on their phone, files cashless pre-authorisation with the insurer, and applies to the lenders. Needs the family\'s approval. Amounts come from the plan, not from you. Safe to call again after a re-plan: only money that is still missing is requested.',
+    inputSchema: { plan_id: z.string() },
+    annotations: WRITE,
+  }, guard(async ({ plan_id }) => {
+    if (!env.live) return fail('Live mode is not running on this machine (start it with npm start).');
+    const { plan, checked } = store.getPlan(plan_id);
+    if (plan_id !== store.state.latestPlanId) return fail('This plan is out of date. Call build_plan again.');
+    if (!checked) return fail('The plan has not passed check_plan yet. Run check_plan first.');
+    if (plan.status === 'stop') return fail(`Cannot start: ${plan.stopReason}`);
+    // What is carried out is what the engine says right now, nothing else.
+    const fresh = planCase(store.activeCase(), store.state.live.declined);
+    if (JSON.stringify(fresh.allocations) !== JSON.stringify(plan.allocations)) return fail('Refused: the plan no longer matches the case. Call build_plan again.');
+    const r = await startLive(env.live, plan_id, plan);
+    const sum = liveSummary(store);
+    return text({
+      admission: r.admissionId,
+      requested: r.created.map(i => ({ source: i.sourceId, who: i.holder, amount: i.amount, how: i.kind === 'payment' ? 'payment link to their phone' : i.kind === 'preauth' ? 'cashless request to the insurer via the hospital' : i.kind === 'loan' ? 'loan application (then a payment link when it is paid out)' : 'slow money that repays later', ref: i.ref })),
+      already_in_progress: r.skipped,
+      shortfall: plan.shortfall,
+      note: plan.shortfall ? `Still short by ${inr(plan.shortfall)}: tell the family to ask the hospital's financial counsellor for time or a payment plan.` : 'Everything needed is on its way. The hospital desk screen updates as each payment lands.',
+      received_so_far: sum.paidNow,
+    });
+  }));
+
+  s.registerTool('record_paper', {
+    description: 'For the paper reader only: record what is printed on the photographed paper. Copy every printed line EXACTLY as "Label: value" (one per line, as printed; never compute, round or reword a number) with its box on the photo as fractions [x0, y0, x1, y1] of the image width and height.',
+    inputSchema: {
+      paper_id: z.string(),
+      kind: z.string().describe('passbook, health insurance card, fixed deposit receipt, gold loan slip, PF passbook, credit card statement, or life policy'),
+      holder: z.string().describe('Name of the account holder or policy holder, as printed'),
+      institution: z.string().describe('Bank, insurer or lender, as printed'),
+      lines: z.array(z.object({ text: z.string(), box: z.array(z.number()).length(4) })).max(40),
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+  }, guard(async ({ paper_id, kind, holder, institution, lines }) => {
+    if (!env.papers) return fail('Paper reading is not running.');
+    const p = env.papers.record(paper_id, kind, holder, institution, lines);
+    return text(p.status === 'read' ? { recorded: true, kind: p.kind, fields: p.fields } : { recorded: false, problem: p.error });
   }));
 
   return s;

@@ -41,7 +41,7 @@ function readOverride(field: Override['field'], raw: string): number | string | 
   return n >= 0 && n <= 100 ? n : null;
 }
 
-const AMOUNT_KEYS: Record<string, RegExp> = {
+export const AMOUNT_KEYS: Record<string, RegExp> = {
   savings: /^(balance|available balance)\b/i,
   health_insurance: /^(sum insured remaining|remaining sum insured|sum insured)\b/i,
   fd: /^(principal|deposit amount|amount)\b/i,

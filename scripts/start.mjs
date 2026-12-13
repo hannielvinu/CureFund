@@ -30,6 +30,20 @@ async function waitFor(url, label, ms = 180_000) {
 }
 
 const usesRelay = env('USE_RELAY') === '1' || /generativelanguage\.googleapis\.com/.test(env('MODEL_BASE_URL') + env('BACKUP_BASE_URL'));
+// Shared secrets for the live network, made once before any system starts (so all agree).
+{
+  const fs = await import('node:fs'); const crypto = await import('node:crypto');
+  fs.mkdirSync(path.join(root, 'data'), { recursive: true });
+  for (const f of ['internal-token', 'demo-key']) {
+    const p = path.join(root, 'data', f);
+    if (!fs.existsSync(p) || fs.readFileSync(p, 'utf8').trim().length < 32) fs.writeFileSync(p, crypto.randomBytes(24).toString('hex') + '\n', { mode: 0o600 });
+  }
+}
+// The live network: separate systems, each its own process and database.
+const sys = f => path.join(root, 'out', 'src', 'systems', f);
+run('hospital', process.execPath, [sys('hospital.js')]);
+for (const slug of ['sbi', 'muthoot', 'starhealth', 'epfo', 'lic']) run(slug, process.execPath, [sys('institution.js'), slug]);
+run('gateway', process.execPath, [sys('gateway.js')]);
 run('curefund', process.execPath, [path.join(root, 'out', 'src', 'server', 'main.js')]);
 if (usesRelay) run('relay', process.execPath, [path.join(root, 'scripts', 'model-relay.mjs')]);
 run('trueforge', 'npx', ['-y', `@truefoundry/trueforge@${env('TRUEFORGE_VERSION', '0.188.0')}`], {
@@ -45,7 +59,11 @@ try {
   await waitFor(`${CUREFUND_URL}/api/health`, 'Curefund server');
   await waitFor(`${TRUEFORGE_URL}/api/v1/capabilities`, 'TrueForge');
   await setup();
-  console.log(`\nReady.\n  Curefund app:  ${CUREFUND_URL}\n  TrueForge:     ${TRUEFORGE_URL}  (agent "curefund")\n  Stop:          Ctrl+C\n`);
+  const fs = await import('node:fs');
+  let pub = `http://127.0.0.1:${env('GATEWAY_PORT', '8800')}`;
+  try { pub = fs.readFileSync(path.join(root, 'data', 'public-url'), 'utf8').trim() || pub; } catch { /* no tunnel yet */ }
+  const key = fs.readFileSync(path.join(root, 'data', 'demo-key'), 'utf8').trim();
+  console.log(`\nReady.\n  Curefund app:  ${CUREFUND_URL}\n  TrueForge:     ${TRUEFORGE_URL}  (agents "curefund", "curefund-reader")\n  Live board:    ${pub}/live?k=${key}   (projector; phones scan its QR codes)\n  Phones need https: run "npm run tunnel" in a second terminal.\n  Stop:          Ctrl+C\n`);
 } catch (e) {
   console.error(String(e.message ?? e));
   stop(1);

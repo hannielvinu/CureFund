@@ -38,6 +38,8 @@ export async function setup({ backup = false, breakPrimary = false, quiet = fals
   // Update the agent in place when possible, so existing sessions keep working. TrueForge refuses to
   // change a provider whose model an agent uses; only then is the agent removed and created again.
   let existing = (await call('GET', '/agents')).data.find(a => a.name === 'curefund');
+  // Both agents use the provider; remove the reader first if the provider must change.
+  const readerNow = (await call('GET', '/agents')).data.find(a => a.name === 'curefund-reader');
 
   const providerName = backup ? 'backup' : 'primary';
   const type = backup ? 'custom' : env('MODEL_PROVIDER_TYPE', 'custom');
@@ -52,6 +54,7 @@ export async function setup({ backup = false, breakPrimary = false, quiet = fals
   catch (e) {
     if (!existing) throw e;
     await call('DELETE', `/agents/${existing.id}`);
+    if (readerNow) await call('DELETE', `/agents/${readerNow.id}`);
     existing = undefined;
     await call('PUT', '/settings/model-providers', { manifest });
   }
@@ -68,6 +71,14 @@ export async function setup({ backup = false, breakPrimary = false, quiet = fals
   if (existing) await call('PUT', `/agents/${existing.id}`, { description: agent.description, manifest: agent.manifest });
   else await call('POST', '/agents', agent);
   log(`agent: curefund (approval needed for ${agent.manifest.mcp_servers[0].require_approval_for_tools.join(', ')})`);
+
+  // The paper reader: one photo in, exact lines + boxes out, through the record_paper tool only.
+  const reader = JSON.parse(fs.readFileSync(path.join(root, 'agent', 'curefund-reader.agent.json'), 'utf8'));
+  reader.manifest.model.name = model;
+  const oldReader = (await call('GET', '/agents')).data.find(a => a.name === reader.name);
+  if (oldReader) await call('PUT', `/agents/${oldReader.id}`, { description: reader.description, manifest: reader.manifest });
+  else await call('POST', '/agents', reader);
+  log('agent: curefund-reader (reads photographed papers; tool: record_paper)');
   return model;
 }
 

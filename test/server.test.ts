@@ -30,7 +30,7 @@ test('agent flow: load, plan, check, submit once, message, payouts', async () =>
   const s = await boot();
   try {
     const tools = (await s.client.listTools()).tools.map(t => t.name).sort();
-    assert.deepEqual(tools, ['assess_source', 'build_plan', 'check_plan', 'get_desk_sheet', 'load_case', 'payout_status', 'read_document', 'send_family_message', 'submit_plan_applications', 'track_payouts']);
+    assert.deepEqual(tools, ['assess_source', 'build_plan', 'check_plan', 'get_desk_sheet', 'load_case', 'payout_status', 'read_document', 'record_paper', 'send_family_message', 'start_live_payments', 'submit_plan_applications', 'track_payouts']);
     const c = await s.call('load_case', { case_name: 'sample-1-normal' });
     assert.equal(c.json.need.amount, 300000);
     const a = await s.call('assess_source', { source_id: 'S3' });

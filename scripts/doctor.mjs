@@ -88,6 +88,43 @@ if (env('USE_RELAY') === '1') {
   });
 }
 
+// 2b. The live network: each system is its own process with its own database.
+const LIVE = [['City Hospital billing', env('HOSPITAL_PORT', '8801')], ['SBI (FD loans)', '8811'], ['Muthoot (gold loans)', '8812'], ['Star Health (cashless)', '8813'], ['EPFO (PF withdrawal)', '8814'], ['LIC (policy loans)', '8815']];
+await check('Live network systems are up', async () => {
+  const down = [];
+  for (const [n, port] of LIVE) { try { if (!(await get(`http://127.0.0.1:${port}/health`)).ok) down.push(n); } catch { down.push(n); } }
+  return { ok: !down.length, detail: down.length ? `not answering: ${down.join(', ')}` : `${LIVE.length} systems`, fix: 'Start everything with npm start (it starts the hospital, the 5 institutions and the gateway)' };
+});
+await check('Public gateway guards the screens', async () => {
+  const g = `http://127.0.0.1:${env('GATEWAY_PORT', '8800')}`;
+  const a = (await get(`${g}/family`)).status, b = (await get(`${g}/hospital/api/admissions`)).status;
+  return { ok: a === 401 && b === 404, detail: `/family without key: ${a}; internal API: ${b}`, fix: 'Restart with npm start' };
+});
+await check('Agent "curefund-reader" is loaded (reads photographed papers)', async () => {
+  const a = (await tf('/agents')).data?.find(x => x.name === 'curefund-reader');
+  return { ok: !!a, detail: a ? 'tool: record_paper' : 'missing', fix: 'npm run setup' };
+});
+await check('Phones can open the screens over https (camera + microphone need it)', async () => {
+  let u = env('PUBLIC_URL'); try { u ||= fs.readFileSync(path.join(root, 'data', 'public-url'), 'utf8').trim(); } catch { /* none */ }
+  if (!u) return { ok: false, detail: 'no public https address yet', fix: 'Run npm run tunnel in a second terminal (needs cloudflared), or set PUBLIC_URL in .env' };
+  const r = await get(`${u}/health`, { timeout: 8000 }).catch(e => ({ ok: false, status: e?.cause?.code ?? 'error' }));
+  return { ok: u.startsWith('https://') && r.ok, detail: `${u} -> ${r.status}`, fix: 'Restart npm run tunnel; the quick-tunnel address changes each time' };
+});
+if (env('RAZORPAY_KEY_ID') || env('RAZORPAY_KEY_SECRET')) {
+  await check('Razorpay test keys work (test mode only)', async () => {
+    const id = env('RAZORPAY_KEY_ID');
+    if (!id.startsWith('rzp_test_')) return { ok: false, detail: 'RAZORPAY_KEY_ID is not a test key', fix: 'Use Test Mode keys (they start with rzp_test_). Live keys are refused: no real money moves.' };
+    const r = await get('https://api.razorpay.com/v1/orders?count=1', { headers: { authorization: 'Basic ' + Buffer.from(`${id}:${env('RAZORPAY_KEY_SECRET')}`).toString('base64') }, timeout: 8000 });
+    return { ok: r.ok, detail: `HTTP ${r.status}`, fix: r.status === 401 ? 'Key id or secret is wrong: regenerate Test Mode keys in the Razorpay dashboard' : 'Check the internet connection' };
+  });
+} else results.push({ name: 'Razorpay test keys (optional)', ok: true, detail: 'not set: payment links use the offline test gateway (success@razorpay / failure@razorpay)' });
+if (env('TELEGRAM_BOT_TOKEN')) {
+  await check('Telegram bot answers', async () => {
+    const r = await (await get(`https://api.telegram.org/bot${env('TELEGRAM_BOT_TOKEN')}/getMe`, { timeout: 8000 })).json();
+    return { ok: !!r.ok, detail: r.ok ? `@${r.result.username}` : r.description, fix: 'Get a token from @BotFather and put it in TELEGRAM_BOT_TOKEN' };
+  });
+} else results.push({ name: 'Telegram bot (optional)', ok: true, detail: 'not set: relatives use their web page links' });
+
 // 3. The model (one tiny call; costs about $0.0001). Skipped with --no-model.
 if (!args.has('--no-model')) {
   await check('Model answers (one tiny call)', async () => {
