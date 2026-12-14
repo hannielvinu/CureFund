@@ -22,7 +22,23 @@ const UPSTREAMS = {
   nvidia: 'https://integrate.api.nvidia.com',
   // TrueFoundry AI Gateway (the finale credits). Override the tenant with TRUEFOUNDRY_HOST.
   truefoundry: `https://${process.env.TRUEFOUNDRY_HOST || 'iitb-trueforge.truefoundry.cloud'}`,
+  // Only for the relay's own test: a local fake provider.
+  ...(process.env.CUREFUND_RELAY_TEST_UPSTREAM ? { test: process.env.CUREFUND_RELAY_TEST_UPSTREAM } : {}),
 };
+// A provider can close a 200 response before the model finished (no finish_reason). The agent's turn then
+// fails and a live run stalls. So model answers are read whole, checked, and asked again (at most this many times).
+const EARLY_END_RETRIES = Number(process.env.CUREFUND_RELAY_EARLY_END_RETRIES ?? 2);
+
+/** True when a chat-completions answer (SSE or JSON) carries a finish_reason, i.e. the model finished. */
+function finished(text) {
+  if (text.trimStart().startsWith('{')) { try { return (JSON.parse(text).choices ?? []).some(c => c.finish_reason); } catch { return false; } }
+  for (const line of text.split('\n')) {
+    const data = line.startsWith('data:') ? line.slice(5).trim() : '';
+    if (!data || data === '[DONE]') continue;
+    try { if ((JSON.parse(data).choices ?? []).some(c => c.finish_reason)) return true; } catch { /* partial line */ }
+  }
+  return false;
+}
 const signatures = new Map(); // tool_call id -> thought_signature
 let requestCount = 0;
 const usageTotals = { input: 0, output: 0, usd: 0 };
@@ -214,23 +230,37 @@ http.createServer(async (req, res) => {
       res.writeHead(up.status, { 'content-type': up.headers.get('content-type') ?? 'application/json' }).end(text);
       return;
     }
-    console.log(`  -> ${up.status}`);
-    res.writeHead(up.status, { 'content-type': up.headers.get('content-type') ?? 'application/json' });
-    if (!up.body) { res.end(); return; }
-    const decoder = new TextDecoder();
-    let buf = '';
-    for await (const c of up.body) {
-      res.write(c);
-      buf += decoder.decode(c, { stream: true });
-      let i;
-      while ((i = buf.indexOf('\n')) >= 0) {
-        const line = buf.slice(0, i).trim();
-        buf = buf.slice(i + 1);
-        const data = line.startsWith('data:') ? line.slice(5).trim() : line.startsWith('{') ? line : '';
-        if (data && data !== '[DONE]') { try { const o = JSON.parse(data); countUsage(o); if (name === 'gemini') remember(o); } catch { /* partial JSON body */ } }
+    // Model calls: read the answer whole and ask again if it ended early (see EARLY_END_RETRIES).
+    let text = '';
+    if (modelName) {
+      for (let retry = 0; ; retry++) {
+        try { text = await up.text(); } catch (e) { text = ''; console.log(`  stream broke: ${e?.message ?? e}`); }
+        if (finished(text) || retry >= EARLY_END_RETRIES) break;
+        console.log(`  -> ${up.status} but the answer ended early (no finish_reason); asking again (${retry + 1}/${EARLY_END_RETRIES})`);
+        await new Promise(r => setTimeout(r, 1000 * (retry + 1)));
+        up = await fetch(`${base}/${rest.join('/')}`, { method: req.method, headers, body });
+        if (up.status >= 400) break;
+      }
+      if (up.status >= 400) {
+        const t = await up.text().catch(() => '');
+        console.log(`  -> ${up.status} ${t.replace(/\s+/g, ' ').slice(0, 400)}`);
+        res.writeHead(up.status, { 'content-type': up.headers.get('content-type') ?? 'application/json' }).end(t);
+        return;
       }
     }
-    if (buf.trim().startsWith('{')) { try { const o = JSON.parse(buf); countUsage(o); if (name === 'gemini') remember(o); } catch { /* ignore */ } }
+    console.log(`  -> ${up.status}`);
+    res.writeHead(up.status, { 'content-type': up.headers.get('content-type') ?? 'application/json' });
+    const count = line => {
+      const data = line.startsWith('data:') ? line.slice(5).trim() : line.startsWith('{') ? line : '';
+      if (data && data !== '[DONE]') { try { const o = JSON.parse(data); countUsage(o); if (name === 'gemini') remember(o); } catch { /* partial JSON body */ } }
+    };
+    if (modelName) {
+      res.end(text);
+      if (text.trimStart().startsWith('{')) count(text.trim()); else for (const l of text.split('\n')) count(l.trim());
+      return;
+    }
+    if (!up.body) { res.end(); return; }
+    for await (const c of up.body) res.write(c);
     res.end();
   } catch (e) {
     if (!res.headersSent) res.writeHead(502, { 'content-type': 'application/json' });

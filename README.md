@@ -71,7 +71,7 @@ Other ways in:
 ```bash
 npm run ask -- --case sample-2-hard "Please make the plan."   # a TrueForge session from the terminal
 npm run doctor                                                 # GO / NO-GO before a demo, with the fix for each failed line
-npm test                                                       # 36 unit, server and live-network tests
+npm test                                                       # 38 unit, server, relay and live-network tests
 npm run score                                                  # the engine on all 57 cases
 npm run live                                                   # the whole live network end to end (needs npm start)
 npm run score -- --live --limit 5                              # the agent in TrueForge, plan only
@@ -151,7 +151,7 @@ Measured on 8 Dec 2026 unless a line gives another date. Commands to reproduce a
 | Engine on all cases (3 samples + 30 edge cases + 24 random families), 13 Dec | **57 / 57** match the answers of an independent Python implementation written from RUBRIC.md alone | `npm run score` |
 | Messy spreadsheets: 300 random families, each rewritten with a random mix of 10 messy formats (headers, dates, ₹ and lakh amounts, type spellings, extra columns), 12 Dec | **300 / 300** match the reference | `python3 eval/redteam.py --n 300 --seed 7 && npm run score -- --cases eval/redteam-cases` |
 | Rule breaker: the PF document says "Settlement time: 3 hours" instead of the 3-day rule ([e23](eval/cases/e23-doc-pf-arrives-fast)) | the PF pays the desk now and the plan cites the line; an unreadable or contradictory value stops and asks ([e25](eval/cases/e25-doc-conflicting-values), [e26](eval/cases/e26-doc-unreadable-time)) | `npm run score` |
-| Unit, server and live-network tests, 13 Dec | **36 / 36** | `npm test` |
+| Unit, server, relay and live-network tests, 14 Dec | **38 / 38** | `npm test` |
 | **Live network end to end**, 13 Dec: 3 photographed papers read by the TrueForge reader, plan checked, thumbs-up approval, the insurer's officer declines, the agent re-plans and asks the family again (second approval), the gold lender approves, two relatives pay their links (test UPI), the hospital clears ₹3,00,000 | **PASS in 50 s**, 2 approvals, $0.022 (14 Dec); each paper read in about 10 s; the re-planned gold loan costs ₹2,441 at the 9.9% printed on its slip | `npm run live` |
 | **Live agent in TrueForge on every case** (the 46 cases of 8 Dec), plan only, Claude Haiku 5.5 via the TrueFoundry AI Gateway | **46 / 46** correct plans, checked, every figure traced, held-back sources named, nothing sent. 737 s in total (about 16 s a case), **$0.30 for all 46** as billed by the gateway | `npm run score -- --live` |
 | Live agent on an unseen spreadsheet export (Excel headers, `16/12/2026` dates, `8h` deadline, pledged FD, duplicate row): [test/fixtures/spreadsheet-export.csv](test/fixtures/spreadsheet-export.csv) | correct plan line for line (₹2,595 vs ₹27,616), 6 parallel sub-agents (the duplicate row gets none), checked, 23 s, $0.011 | upload it in the app, type "Please help" |
