@@ -143,7 +143,7 @@ async function geminiNative(req, res, rawBody) {
   for (let attempt = 0; ; attempt++) {
     up = await fetch(`${UPSTREAMS.gemini}/v1beta/models/${encodeURIComponent(model)}:generateContent`, { method: 'POST', headers, body: JSON.stringify(toGemini(body)) });
     text = await up.text();
-    if (![429, 500, 503].includes(up.status) || attempt >= 4 || /per ?day|PerDay/i.test(text)) break;
+    if (![429, 500, 502, 503, 529].includes(up.status) || attempt >= 4 || /per ?day|PerDay/i.test(text)) break;
     const m = text.match(/"retryDelay":\s*"(\d+(?:\.\d+)?)s"/);
     const waitS = Math.min(60, m ? Number(m[1]) + 1 : 5 * (attempt + 1));
     console.log(`gemini-native: ${up.status}, retrying in ${waitS}s`);
@@ -196,11 +196,11 @@ http.createServer(async (req, res) => {
   const headers = {};
   for (const h of ['authorization', 'content-type', 'accept', 'x-goog-api-key']) if (req.headers[h]) headers[h] = req.headers[h];
   try {
-    // Free tiers throttle hard: wait and retry 429/503 a few times instead of failing the agent turn.
+    // Free tiers throttle and providers overload (Anthropic 529): wait and retry a few times instead of failing the agent turn.
     let up;
     for (let attempt = 0; ; attempt++) {
       up = await fetch(`${base}/${rest.join('/')}`, { method: req.method, headers, body });
-      if (![429, 503].includes(up.status) || attempt >= 5) break;
+      if (![429, 502, 503, 529].includes(up.status) || attempt >= 5) break;
       const text = await up.text();
       const m = text.match(/"retryDelay":\s*"(\d+(?:\.\d+)?)s"/) ?? text.match(/try again in (\d+(?:\.\d+)?)s/);
       const waitS = Math.min(60, m ? Number(m[1]) + 1 : 8 * (attempt + 1));

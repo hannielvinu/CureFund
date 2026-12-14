@@ -25,9 +25,10 @@ const get = async (url, opts = {}) => fetch(url, { signal: AbortSignal.timeout(o
 const tf = async p => (await get(`${TRUEFORGE_URL}/api/v1${p}`)).json();
 
 // 1. This machine
-await check('Node.js 20 or newer', async () => {
-  const major = Number(process.versions.node.split('.')[0]);
-  return { ok: major >= 20, detail: `v${process.versions.node}`, fix: 'Install Node.js 22 LTS from nodejs.org' };
+await check('Node.js 22.14 or newer', async () => {
+  // TrueForge needs >= 22.14; on 22.13 `npx @truefoundry/trueforge` segfaults instead of saying so.
+  const [major, minor] = process.versions.node.split('.').map(Number);
+  return { ok: major > 22 || (major === 22 && minor >= 14), detail: `v${process.versions.node}`, fix: 'Install the latest Node.js 22 LTS (22.14 or newer) from nodejs.org or `nvm install 22`' };
 });
 await check('.env has the model settings', async () => {
   const missing = ['MODEL_BASE_URL', 'MODEL_ID'].filter(k => !env(k));
