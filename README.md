@@ -177,7 +177,7 @@ At $0.0066 a case on average, the team's $50 of credits covers about 7,500 plans
 | Input card + 3 samples | [INPUT_CARD.md](INPUT_CARD.md), [cases/](cases) |
 | ≥ 10 test cases, one command prints the score | 57 cases in [cases/](cases) and [eval/cases/](eval/cases); `npm run score` |
 | Test-case rubric | [RUBRIC.md](RUBRIC.md) |
-| One-page brief, ≤ 6 slides | [docs/brief.pdf](docs/brief.pdf), [docs/slides.pdf](docs/slides.pdf) |
+| One-page brief, ≤ 6 slides | [docs/brief.pdf](docs/brief.pdf), 5 slides: [docs/slides.pdf](docs/slides.pdf) · [docs/slides.pptx](docs/slides.pptx) |
 
 ## Safety
 
