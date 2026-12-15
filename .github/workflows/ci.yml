@@ -26,6 +26,10 @@ jobs:
           git diff --exit-code -- cases eval/cases
       - name: Score the engine on every case
         run: npm run score
+      - name: 8,000 random messy families against the independent reference
+        run: npm run fuzz
+      - name: 17 planted bugs, each must be caught
+        run: npm run mutation
       - name: Web app builds
         run: |
           npm ci --prefix web
