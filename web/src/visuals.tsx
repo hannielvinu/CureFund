@@ -59,7 +59,7 @@ export function Stepper({ s }: { s: StepState }) {
 // ---- Race to the desk: when each payment reaches the hospital ----------------------------------------
 type Role = 'pay_now' | 'bridge' | 'repays_later';
 interface Line { id: string; type?: string; label: string; institution: string; amount: number; ratePct: number; hours: number; role: Role; repays?: string }
-const COLOR: Record<Role, string> = { pay_now: '#0f766e', bridge: '#b45309', repays_later: '#15803d' };
+const COLOR: Record<Role, string> = { pay_now: '#1f4fd8', bridge: '#e07a1f', repays_later: '#12a150' };
 const SHORT: Record<string, string> = { savings: 'Savings', health_insurance: 'Health insurance', fd: 'FD loan', gold: 'Gold loan', credit_card: 'Credit card', policy_loan: 'Policy loan', pf: 'Provident fund', loan_app: 'Loan app' };
 const ROLE_TEXT: Record<Role, string> = { pay_now: 'pays the desk', bridge: 'short loan', repays_later: 'repays it' };
 
@@ -76,15 +76,15 @@ export function RaceTimeline({ lines, deadline }: { lines: Line[]; deadline: num
   return (
     <figure className="m-0">
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={`When each payment reaches the hospital, against the ${deadline}-hour deadline`}>
-        <defs><marker id="rt-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#15803d" /></marker></defs>
-        <rect x={x0} y={top - 8} width={xd - x0} height={lines.length * rowH + 8} rx="8" fill="#0f766e" opacity="0.06" />
-        <line x1={xd} y1={top - 18} x2={xd} y2={top + lines.length * rowH} stroke="#0f766e" strokeWidth="2" strokeDasharray="5 4" />
-        <text x={xd} y={top - 24} textAnchor="middle" fontSize="13" fontWeight="700" fill="#0f766e">Hospital deadline · {deadline} h</text>
+        <defs><marker id="rt-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#12a150" /></marker></defs>
+        <rect x={x0} y={top - 8} width={xd - x0} height={lines.length * rowH + 8} rx="8" fill="#1f4fd8" opacity="0.06" />
+        <line x1={xd} y1={top - 18} x2={xd} y2={top + lines.length * rowH} stroke="#1f4fd8" strokeWidth="2" strokeDasharray="5 4" />
+        <text x={xd} y={top - 24} textAnchor="middle" fontSize="13" fontWeight="700" fill="#1f4fd8">Hospital deadline · {deadline} h</text>
         {lines.map((l, i) => (
           <g key={i}>
-            <line x1={x0} y1={y(i)} x2={x1} y2={y(i)} stroke="#efe9e0" />
-            <text x={x0 - 14} y={y(i) - 2} textAnchor="end" fontSize="13.5" fontWeight="600" fill="#1c1917">{(l.type && SHORT[l.type]) || l.label}</text>
-            <text x={x0 - 14} y={y(i) + 14} textAnchor="end" fontSize="11.5" fill="#57534e">{l.ratePct}% a year · {ROLE_TEXT[l.role]}</text>
+            <line x1={x0} y1={y(i)} x2={x1} y2={y(i)} stroke="#e9eef7" />
+            <text x={x0 - 14} y={y(i) - 2} textAnchor="end" fontSize="13.5" fontWeight="600" fill="#0e1a3a">{(l.type && SHORT[l.type]) || l.label}</text>
+            <text x={x0 - 14} y={y(i) + 14} textAnchor="end" fontSize="11.5" fill="#5f6b85">{l.ratePct}% a year · {ROLE_TEXT[l.role]}</text>
             <line x1={x0} y1={y(i)} x2={x(l.hours)} y2={y(i)} stroke={COLOR[l.role]} strokeWidth="4" strokeLinecap="round" opacity="0.35" />
             <circle cx={x(l.hours)} cy={y(i)} r="8" fill={COLOR[l.role]} />
             <text x={x(l.hours) + 14} y={y(i) + 5} fontSize="13.5" fontWeight="700" fill={COLOR[l.role]} style={{ fontVariantNumeric: 'tabular-nums' }}>{inr(l.amount)}</text>
@@ -96,9 +96,9 @@ export function RaceTimeline({ lines, deadline }: { lines: Line[]; deadline: num
           if (j < 0) return null;
           const xa = x(l.hours) - 10, xb = x(lines[j].hours) + 10, ya = y(i), yb = y(j);
           const xe = x(lines[j].hours), ye = yb + 11;
-          return <path key={'r' + i} d={`M${xa} ${ya} C ${xa - 90} ${ya}, ${xe + 30} ${ye + 14}, ${xe + 2} ${ye}`} fill="none" stroke="#15803d" strokeWidth="1.6" strokeDasharray="4 4" markerEnd="url(#rt-arrow)" />;
+          return <path key={'r' + i} d={`M${xa} ${ya} C ${xa - 90} ${ya}, ${xe + 30} ${ye + 14}, ${xe + 2} ${ye}`} fill="none" stroke="#12a150" strokeWidth="1.6" strokeDasharray="4 4" markerEnd="url(#rt-arrow)" />;
         })}
-        {ticks.map((t, i) => <text key={i} x={x(t)} y={H - 10} textAnchor="middle" fontSize="12" fill="#57534e">{t === 0 ? 'now' : `${t} h`}</text>)}
+        {ticks.map((t, i) => <text key={i} x={x(t)} y={H - 10} textAnchor="middle" fontSize="12" fill="#5f6b85">{t === 0 ? 'now' : `${t} h`}</text>)}
       </svg>
       <figcaption className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-[var(--muted)]">
         <span><i className="legend-dot" style={{ background: COLOR.pay_now }} />pays the hospital</span>

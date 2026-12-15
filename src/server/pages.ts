@@ -7,14 +7,26 @@ const GESTURE_MODEL = 'https://storage.googleapis.com/mediapipe-models/gesture_r
 const QR = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
 
 const head = (title: string, brand: string, extra = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>${esc(title)}</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Poppins:wght@700;800&display=swap" rel="stylesheet">
+<title>${esc(title)}</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=Poppins:wght@700;800&display=swap" rel="stylesheet">
 <style>${BASE_CSS}:root{--brand:${brand}}${extra}</style></head><body>`;
+
+/** Curefund's own look on its plain-HTML pages (phone, relative, board): matches the web app. */
+const SKIN = `:root{--ink:#0e1a3a;--muted:#5f6b85;--line:#e4eaf5;--ok:#12a150;--bad:#e0434b}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#f6f8fc;--card:#fff;--ink:#0e1a3a;--muted:#5f6b85;--line:#e4eaf5}}
+body{font-family:'Plus Jakarta Sans',Inter,system-ui,sans-serif;background:linear-gradient(180deg,#e6eefb 0%,#f4f7fd 360px,#f6f8fc 100%) fixed;color:var(--ink)}
+header{margin:12px 12px 0;border-radius:24px;padding:16px 18px;background:radial-gradient(120% 140% at 85% 0%,rgba(140,186,255,.55) 0%,rgba(140,186,255,0) 55%),linear-gradient(135deg,#0a2a8f 0%,#1a45c9 48%,#3f7cf0 100%);box-shadow:0 14px 30px rgba(10,42,143,.22)}
+header h1{font:800 21px/1.1 'Plus Jakarta Sans',Inter,sans-serif;letter-spacing:-.03em}header img{border-radius:10px;box-shadow:0 0 0 2px rgba(255,255,255,.35)}
+.card{border-radius:22px;border:1px solid #e4eaf5;box-shadow:0 1px 2px rgba(14,26,58,.04),0 10px 30px rgba(31,79,216,.07)}
+button{border-radius:999px;background:linear-gradient(180deg,#2a5be0 0%,#0f2f9c 100%);font-family:'Plus Jakarta Sans',Inter,sans-serif;font-weight:700;box-shadow:0 8px 18px rgba(15,47,156,.2)}
+input,select,textarea{border-radius:14px;font-family:inherit}
+.big,.need{font-family:'Plus Jakarta Sans',Inter,sans-serif!important;letter-spacing:-.03em}`;
+const LOGO = `<img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%230A2A8F%22/%3E%3Cstop offset=%22.55%22 stop-color=%22%231F4FD8%22/%3E%3Cstop offset=%221%22 stop-color=%22%235B95F9%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%2264%22 height=%2264%22 rx=%2218%22 fill=%22url%28%23g%29%22/%3E%3Cpath d=%22M32 50.5S13.5 40.2 13.5 26.6C13.5 19.9 18.4 15 24.6 15c3.4 0 5.9 1.6 7.4 3.8 1.5-2.2 4-3.8 7.4-3.8 6.2 0 11.1 4.9 11.1 11.6C50.5 40.2 32 50.5 32 50.5z%22 fill=%22%23fff%22/%3E%3Cpath d=%22M17.5 31.5h8.2l3.1-6.4 5.2 12.2 3.4-5.8h9.1%22 fill=%22none%22 stroke=%22%231F4FD8%22 stroke-width=%223.4%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E" alt="" width="34" height="34">`;
 
 /** The family's phone: speak the need, show the papers, approve with a thumbs-up, watch it happen. */
 export function familyPage(): string {
-  return head('Curefund', '#0f766e', `
+  return head('Curefund', '#1f4fd8', SKIN + `
 main{max-width:560px;padding:12px 12px 90px}.step{display:none}.step.on{display:block}
-.mic{width:120px;height:120px;border-radius:50%;font-size:46px;display:block;margin:12px auto;background:#0f766e;box-shadow:0 0 0 0 rgba(15,118,110,.5)}
+.mic{width:120px;height:120px;border-radius:50%;font-size:46px;display:block;margin:12px auto;background:linear-gradient(160deg,#3f7cf0,#0a2a8f);box-shadow:0 0 0 0 rgba(31,79,216,.5)}
 .mic.rec{animation:pulse 1.2s infinite;background:#c0262d}@keyframes pulse{to{box-shadow:0 0 0 22px rgba(192,38,45,0)}}
 .heard{font:600 18px Inter;min-height:28px;text-align:center}.need{font:800 30px Poppins;text-align:center;margin:8px 0}
 video{width:100%;border-radius:14px;background:#000;aspect-ratio:3/4;object-fit:cover}
@@ -26,7 +38,7 @@ video{width:100%;border-radius:14px;background:#000;aspect-ratio:3/4;object-fit:
 .line{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer}.line small{display:block}
 .approve{border:2px solid #f59e0b;background:#fffbeb;color:#14181f}
 #proof{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:9;flex-direction:column;padding:16px}#proof canvas{max-width:100%;max-height:75vh;border-radius:10px}`) + `
-<header><h1>Curefund</h1><small id="sub">Hospital deposit, on time</small></header><main>
+<header>${LOGO}<h1>Curefund</h1><small id="sub">Hospital deposit, on time</small></header><main>
 <section class="step on" id="s1"><div class="card"><b>1 · What does the hospital need?</b><p class="muted" style="margin:.3em 0">Tap and say it, for example: "My father is at City Hospital. They want 3 lakh by 6 pm."</p>
 <button class="mic" id="mic" aria-label="Speak">🎙️</button><div class="heard" id="heard"></div><div class="need" id="needtxt"></div>
 <div class="row"><input id="amt" inputmode="numeric" placeholder="Amount ₹" style="flex:1;padding:10px;border-radius:10px;border:1px solid var(--line)"><input id="hrs" inputmode="decimal" placeholder="Hours left" style="flex:1;padding:10px;border-radius:10px;border:1px solid var(--line)"></div>
@@ -127,8 +139,8 @@ async function proof(cite){const m=cite.match(/(docs\\/paper[0-9a-f]+\\.txt) lin
 
 /** One relative's page: their own jobs, live, with Pay and "I can't pay". */
 export function relativePage(name: string, code: string, telegram: string | null): string {
-  return head(`Curefund · ${name}`, '#0f766e', 'main{max-width:520px}.msg{padding:10px 0;border-bottom:1px solid var(--line)}') + `
-<header><h1>Curefund</h1><small>for ${esc(name)}</small></header><main>
+  return head(`Curefund · ${name}`, '#1f4fd8', SKIN + 'main{max-width:520px}.msg{padding:10px 0;border-bottom:1px solid var(--line)}') + `
+<header>${LOGO}<h1>Curefund</h1><small>for ${esc(name)}</small></header><main>
 <div class="card"><div class="muted">Your family is paying a hospital deposit. Your part appears here as soon as it is needed.</div>${telegram ? `<p><a href="${esc(telegram)}"><button style="width:100%">Get these on Telegram</button></a></p>` : ''}<p class="sim">Test mode: no real money moves.</p></div>
 <div id="clear" class="card" style="display:none;background:#0f8a4b;color:#fff;font-weight:800">Deposit cleared. The admission is confirmed. Thank you.</div>
 <div class="card"><b>Your jobs</b><div id="inbox" class="muted">Nothing yet.</div></div>
@@ -144,8 +156,8 @@ window.cant=k=>fetch('/r/'+C+'/cant',{method:'POST',headers:{'content-type':'app
 
 /** The projector: every separate system side by side, plus who to scan. */
 export function livePage(key: string): string {
-  return head('Curefund live', '#0f766e', `
-body{background:#0b0f14;color:#e8ebf0}header{background:#0f766e}.side,.side b{color:#e8ebf0}.side .muted{color:#9aa3b2}.wrap{display:grid;grid-template-columns:360px 1fr 1fr;grid-template-rows:1fr 1fr;gap:10px;padding:10px;height:calc(100vh - 56px)}
+  return head('Curefund live', '#1f4fd8', `
+body{background:#0b0f14;color:#e8ebf0}header{background:linear-gradient(135deg,#0a2a8f 0%,#1a45c9 48%,#3f7cf0 100%)}.side,.side b{color:#e8ebf0}.side .muted{color:#9aa3b2}.wrap{display:grid;grid-template-columns:360px 1fr 1fr;grid-template-rows:1fr 1fr;gap:10px;padding:10px;height:calc(100vh - 56px)}
 .panel{background:#11161d;border:1px solid #222a35;border-radius:12px;overflow:hidden;display:flex;flex-direction:column}.panel h3{margin:0;padding:8px 12px;font:700 13px Inter;color:#9aa3b2;border-bottom:1px solid #222a35;text-transform:uppercase;letter-spacing:.05em}
 iframe{border:0;width:100%;flex:1;background:#fff}.side{grid-row:1 / span 2;overflow:auto;padding:12px}.qr{display:flex;gap:10px;align-items:center;margin:8px 0}.qr div:first-child{background:#fff;padding:6px;border-radius:8px;line-height:0}
 .ev{font-size:12px;color:#9aa3b2;border-bottom:1px solid #1d242e;padding:4px 0}.it{display:flex;justify-content:space-between;font-size:13px;padding:4px 0;border-bottom:1px solid #1d242e}`) + `

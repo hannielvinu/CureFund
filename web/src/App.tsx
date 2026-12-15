@@ -92,7 +92,7 @@ export default function App() {
               </div>
               <span className="chip chip-teal">TrueForge</span>
             </div>
-            <div className="flex items-center gap-2 border-b border-[var(--line)] bg-[var(--bg)] px-4 py-2 text-[13px] text-[var(--muted)]">
+            <div className="flex items-center gap-2 border-b border-[var(--line)] bg-[#f6f9ff] px-4 py-2 text-[13px] text-[var(--muted)]">
               <span>To start, type</span><code className="chip chip-teal" style={{ fontFamily: 'Inter' }}>Please help</code><span>and press Enter.</span>
             </div>
             <div className="chat-frame" key={chatKey}>
@@ -120,7 +120,13 @@ const SERVER = { type: 'trueforge', baseUrl: '/' } as const;
 const THEME = {
   preset: 'claude', mode: 'light',
   brand: { mode: 'icon-title', name: 'Curefund', icon: '/icon.svg' },
-  tokens: { primaryButtonBg: '#0F766E', primaryButtonHover: '#0B5F58', primaryButtonText: '#FFFFFF', radius: '0.75rem' },
+  tokens: {
+    primaryButtonBg: '#1F4FD8', primaryButtonHover: '#0F2F9C', primaryButtonText: '#FFFFFF', radius: '1rem', composerRadius: '1.25rem',
+    topbarBg: '#FFFFFF', primaryBg: '#FFFFFF', secondaryBg: '#F4F7FD', sidebarBg: '#F4F7FD', cardBg: '#FFFFFF', border: '#E4EAF5',
+    inputBoxBg: '#FFFFFF', inputBorder: '#DCE4F2', textPrimary: '#0E1A3A', textSecondary: '#5F6B85', focusRing: '#1F4FD8',
+    userMessageBg: '#1F4FD8', userMessageText: '#FFFFFF', dropdownSelectedItemBg: '#EAF0FF', dropdownSelectedItemText: '#0A2A8F',
+    fontFamily: "'Plus Jakarta Sans', Inter, system-ui, sans-serif",
+  },
 } as any;
 const Chat = memo(function Chat({ agentName }: { agentName: string }) {
   const agentConfig = useMemo(() => ({ mode: 'SingleAgent', name: agentName }) as const, [agentName]);
@@ -129,19 +135,19 @@ const Chat = memo(function Chat({ agentName }: { agentName: string }) {
 
 function Header() {
   return (
-    <header className="flex flex-wrap items-center justify-between gap-3 py-5">
+    <header className="topbar">
       <div className="flex items-center gap-3">
-        <img src="/icon.svg" alt="" width={44} height={44} />
+        <img src="/icon.svg" alt="" width={42} height={42} />
         <div>
-          <div className="display text-[24px] font-bold leading-tight">Curefund</div>
-          <div className="text-[14px] text-[var(--muted)]">The cheapest money for a hospital emergency, found in minutes.</div>
+          <div className="wordmark leading-none">curefund</div>
+          <div className="mt-1 text-[13.5px] text-[var(--muted)]">Hospital deposit, paid on time</div>
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="trust">{TrustIcon.trace}Every rupee traced to your file</span>
+        <span className="trust">{TrustIcon.trace}Every rupee traced</span>
         <span className="trust">{TrustIcon.yes}Nothing sent without your yes</span>
         <span className="trust">{TrustIcon.forge}Runs on TrueForge</span>
-        <span className="chip chip-grey" title="Banks, insurer, EPFO and the message outbox are simulated. No real money moves.">Demo · synthetic family, mock banks</span>
+        <span className="chip chip-grey" title="Banks, insurer, EPFO and the message outbox are simulated. No real money moves.">Demo · made-up family, mock banks</span>
       </div>
     </header>
   );
@@ -173,47 +179,53 @@ function CaseCard({ state, onLoad }: { state: State | null; onLoad: (b: object) 
 
   if (need) {
     return (
-      <section className="card flex flex-wrap items-center justify-between gap-4 p-5" aria-label="The emergency">
-        <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
-          <Fact label="Patient" value={need.patient || '—'} />
-          <Fact label="Hospital deposit" value={inr(need.amount)} big />
-          <Fact label="Needed within" value={`${need.deadlineHours} hours`} big />
-          <Fact label="Money sources in the file" value={String(state!.parsed!.sources.length)} />
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {SAMPLES.map(s => <button key={s.name} className="btn" aria-pressed={state?.case === s.name} onClick={() => onLoad({ name: s.name })}>{s.title}</button>)}
-          <button className="btn" onClick={() => setTyping(true)}>Type in my family's money</button>
-          <button className="btn" onClick={() => fileRef.current?.click()}>Use my own file</button>
-          <input ref={fileRef} type="file" multiple accept=".csv,.txt" hidden onChange={e => e.target.files && readFiles(e.target.files)} />
+      <section className="hero p-6 sm:p-8" aria-label="The emergency">
+        <div className="relative z-10 flex flex-wrap items-start justify-between gap-6">
+          <div>
+            <div className="text-[22px] font-bold leading-tight">{need.patient ? `For ${need.patient}` : 'Hospital deposit'}</div>
+            <div className="hero-label mt-1">The hospital needs this before treatment</div>
+            <div className="hero-amount mt-4 text-[44px] sm:text-[56px]">{inr(need.amount)}</div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <span className="hero-pill">Within {need.deadlineHours} hours</span>
+              <span className="hero-pill">{state!.parsed!.sources.length} money sources</span>
+            </div>
+          </div>
+          <div className="flex max-w-[560px] flex-wrap justify-end gap-2">
+            {SAMPLES.map(s => <button key={s.name} className="btn btn-glass" aria-pressed={state?.case === s.name} onClick={() => onLoad({ name: s.name })}>{s.title}</button>)}
+            <button className="btn btn-glass" onClick={() => setTyping(true)}>Type in my family's money</button>
+            <button className="btn btn-glass" onClick={() => fileRef.current?.click()}>Use my own file</button>
+            <input ref={fileRef} type="file" multiple accept=".csv,.txt" hidden onChange={e => e.target.files && readFiles(e.target.files)} />
+          </div>
         </div>
       </section>
     );
   }
   return (
-    <section className="card p-6 sm:p-10" aria-label="The emergency">
-      <h1 className="m-0 max-w-[820px] text-[30px] font-bold leading-tight sm:text-[40px]">Someone you love is in hospital, and the desk wants a deposit before treatment.</h1>
-      <p className="mt-3 max-w-[720px] text-[18px] text-[var(--muted)]">Curefund looks at everything your family has (savings, insurance, deposits, gold, provident fund, cards) and finds the cheapest money that reaches the hospital in time. No loan apps. Nothing is sent without your yes.</p>
-      {state?.parsed?.needProblem && <p className="mt-3 text-[var(--red)]">This file can't be planned: {state.parsed.needProblem}</p>}
-      <div className="mt-6 flex flex-wrap items-center gap-3">
-        <button className="btn btn-primary px-6 py-3 text-[17px]" onClick={() => setTyping(true)}>Type in what your family has</button>
-        <span className="text-[15px] text-[var(--muted)]">two minutes, no spreadsheet needed · or try a sample family:</span>
-      </div>
-      <div className="mt-3 grid gap-3 sm:grid-cols-3">
-        {SAMPLES.map(s => (
-          <button key={s.name} className="btn flex-col items-start p-4 text-left" onClick={() => onLoad({ name: s.name })}>
-            <span className="text-[16px]">{s.title}</span><span className="text-[14px] font-normal text-[var(--muted)]">{s.line}</span>
-          </button>
-        ))}
-      </div>
-      <div
-        className={`mt-4 rounded-2xl border-2 border-dashed p-6 text-center ${drag ? 'border-[var(--teal)] bg-[var(--teal-soft)]' : 'border-[var(--line)]'}`}
-        onDragOver={e => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
-        onDrop={e => { e.preventDefault(); setDrag(false); readFiles(e.dataTransfer.files); }}
-      >
-        <p className="m-0 font-semibold">Or drop your family.csv here, with any passbooks or receipts</p>
-        <p className="m-0 text-[14px] text-[var(--muted)]">The input card in the README shows the columns.</p>
-        <button className="btn btn-primary mt-3" onClick={() => fileRef.current?.click()}>Choose files</button>
-        <input ref={fileRef} type="file" multiple accept=".csv,.txt" hidden onChange={e => e.target.files && readFiles(e.target.files)} />
+    <section className="hero p-6 sm:p-10" aria-label="The emergency">
+      <div className="relative z-10">
+        <span className="hero-pill">Hospital emergency</span>
+        <h1 className="m-0 mt-4 max-w-[820px] text-[30px] font-extrabold leading-[1.15] sm:text-[42px]">The hospital wants a deposit before treatment. Your family has the money, in six different places.</h1>
+        <p className="mt-3 max-w-[700px] text-[17px] text-white/80">Curefund finds the cheapest money that reaches the hospital in time, from savings, insurance, deposits, gold, provident fund and cards. No loan apps. Nothing is sent without your yes.</p>
+        {state?.parsed?.needProblem && <p className="mt-3 rounded-2xl bg-white/15 p-3">This file can't be planned: {state.parsed.needProblem}</p>}
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <button className="btn btn-white px-6 py-3 text-[16px]" onClick={() => setTyping(true)}>Type in what your family has</button>
+          <span className="text-[14.5px] text-white/75">two minutes, no spreadsheet · or try a family:</span>
+        </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          {SAMPLES.map(s => (
+            <button key={s.name} className="sample" onClick={() => onLoad({ name: s.name })}><b>{s.title}</b><span>{s.line}</span></button>
+          ))}
+        </div>
+        <div
+          className={`drop mt-4 ${drag ? 'drop-on' : ''}`}
+          onDragOver={e => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
+          onDrop={e => { e.preventDefault(); setDrag(false); readFiles(e.dataTransfer.files); }}
+        >
+          <div><p className="m-0 font-bold">Or drop your family.csv here, with any passbooks or receipts</p>
+          <p className="m-0 text-[13.5px] text-white/75">The input card in the README shows the columns.</p></div>
+          <button className="btn btn-glass" onClick={() => fileRef.current?.click()}>Choose files</button>
+          <input ref={fileRef} type="file" multiple accept=".csv,.txt" hidden onChange={e => e.target.files && readFiles(e.target.files)} />
+        </div>
       </div>
     </section>
   );
@@ -292,7 +304,7 @@ function CostBars({ family, app }: { family: number; app: number }) {
   const w = Math.max(2, Math.round((100 * family) / app));
   return (
     <div className="mt-4 space-y-2" aria-label="Cost comparison">
-      <div className="flex items-center gap-3 text-[14px]"><span className="w-28 shrink-0">Curefund plan</span><div className="h-3 rounded-full bg-[var(--teal)]" style={{ width: `${w}%` }} /><b>{inr(family)}</b></div>
+      <div className="flex items-center gap-3 text-[14px]"><span className="w-28 shrink-0">Curefund plan</span><div className="h-3 rounded-full bg-[var(--green)]" style={{ width: `${w}%` }} /><b>{inr(family)}</b></div>
       <div className="flex items-center gap-3 text-[14px]"><span className="w-28 shrink-0">Loan app</span><div className="h-3 flex-1 rounded-full bg-[var(--red)] opacity-80" /><b>{inr(app)}</b></div>
     </div>
   );
@@ -316,7 +328,7 @@ function MoneyMap({ state }: { state: State }) {
           const a = info(s.id);
           const used = lines(s.id);
           return (
-            <article key={s.id} className={`tile rounded-2xl border p-4 ${a ? 'tile-in' : ''} ${a?.stop && a.stop.code !== 'NEVER_AUTO' ? 'border-[var(--red-soft)] bg-[#fffbfa]' : used.length ? 'border-[var(--teal)]' : 'border-[var(--line)]'}`}>
+            <article key={s.id} className={`tile rounded-2xl border p-4 ${a ? 'tile-in' : ''} ${a?.stop && a.stop.code !== 'NEVER_AUTO' ? 'border-[var(--red-soft)] bg-[#fff7f7]' : used.length ? 'border-[var(--teal)]' : 'border-[var(--line)]'}`}>
               <div className="flex items-start justify-between gap-2">
                 <span className={`tile-icon ${a?.stop ? 'tile-icon-stop' : used.length ? 'tile-icon-used' : ''}`}><Icon type={s.type} /></span>
                 <div className="min-w-0 flex-1">
