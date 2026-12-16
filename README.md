@@ -332,7 +332,14 @@ In 57/57 live cases, `check_plan` meant the agent's answer could not differ from
 - **Running cost.** Under ₹1 a plan, measured.
 - **The real version** reads balances through Account Aggregator with the family's consent, instead of a typed file.
 
-## 9. Repository map
+## 9. Giving back to TrueForge
+
+What we found while building Curefund, reported upstream from this team's account: [our issues and pull requests on truefoundry/trueforge](https://github.com/truefoundry/trueforge/issues?q=author%3Ahannielvinu).
+- **Bug:** a header-auth MCP server whose credential is rejected (401) still shows `auth_status: authenticated`, and turns lose its tools without a signal. The issue includes a reproduction and the root cause (`resolveMcpAuthStatus`).
+- **Docs PR** for that bug: says what `authenticated` means for header auth, and how to verify it.
+- **Feature request:** model fallback for agents. Curefund's own relay retries a cut-off answer; TrueForge has no backup model when the primary provider fails.
+
+## 10. Repository map
 
 | Path | What is there |
 |---|---|
