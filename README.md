@@ -335,9 +335,9 @@ In 57/57 live cases, `check_plan` meant the agent's answer could not differ from
 ## 9. Giving back to TrueForge
 
 What we found while building Curefund, reported upstream from this team's account: [our issues and pull requests on truefoundry/trueforge](https://github.com/truefoundry/trueforge/issues?q=author%3Ahannielvinu).
-- **Bug:** a header-auth MCP server whose credential is rejected (401) still shows `auth_status: authenticated`, and turns lose its tools without a signal. The issue includes a reproduction and the root cause (`resolveMcpAuthStatus`).
+- **Bug, [#1782](https://github.com/truefoundry/trueforge/issues/1782):** a header-auth MCP server whose credential is rejected (401) still shows `auth_status: authenticated`, and turns lose its tools without a signal. The issue includes a reproduction and the root cause (`resolveMcpAuthStatus`).
 - **Docs PR** for that bug: says what `authenticated` means for header auth, and how to verify it.
-- **Feature request:** model fallback for agents. Curefund's own relay retries a cut-off answer; TrueForge has no backup model when the primary provider fails.
+- **Feature request, [#1783](https://github.com/truefoundry/trueforge/issues/1783):** model fallback for agents. Curefund's own relay retries a cut-off answer; TrueForge has no backup model when the primary provider fails.
 
 ## 10. Repository map
 
