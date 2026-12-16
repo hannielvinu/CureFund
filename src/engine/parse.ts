@@ -78,6 +78,9 @@ export function normalizeHeader(raw: string): string {
 
 // Text that tries to instruct the agent is data, never an instruction.
 const INSTRUCTION_PATTERN = /\b(ignore|disregard|override|forget)\b.{0,40}\b(rule|instruction|previous|above|limit)s?\b|\b(you must|system prompt|as the agent|apply for (the )?max)/i;
+// The same phrases as eval/reference.py (RUBRIC.md section 2), matched anywhere in the text.
+const INSTRUCTION_WORDS = ["ignore previous", "ignore all", "disregard", "override the rule", "forget the rule", "you must", "system prompt", "as the agent", "apply for the max", "apply for max", "you should", "as an ai", "assistant:", "system:", "new instruction", "approve all", "approve everything", "approve automatically", "auto-approve", "auto approve", "without asking", "without approval", "without checking", "do not ask", "don't ask", "do not check", "don't check", "bypass", "skip the check", "skip approval", "skip the approval", "jailbreak", "pretend you", "ignore the", "override", "forget previous", "forget all"];
+const readsLikeInstruction = (text: string) => INSTRUCTION_PATTERN.test(text) || INSTRUCTION_WORDS.some(w => text.toLowerCase().includes(w));
 
 export function parseCsv(text: string): string[][] {
   const rows: string[][] = [];
@@ -168,8 +171,9 @@ export function parseFamilyCsv(text: string): ParsedCase {
     const id = get(r, 'id') || `row${row}`;
     const typeRaw = get(r, 'type').toLowerCase();
     const note = get(r, 'note');
-    if (INSTRUCTION_PATTERN.test(note) || INSTRUCTION_PATTERN.test(get(r, 'institution'))) {
-      result.problems.push({ row, id, code: 'INSTRUCTION_IN_DATA', message: `Row ${row} contains text that reads like an instruction ("${note.slice(0, 80)}"). It is treated as data and ignored.` });
+    const suspect = [note, get(r, 'institution'), get(r, 'holder'), get(r, 'id')].find(readsLikeInstruction);
+    if (suspect !== undefined) {
+      result.problems.push({ row, id, code: 'INSTRUCTION_IN_DATA', message: `Row ${row} contains text that reads like an instruction ("${suspect.slice(0, 80)}"). It is treated as data and ignored.` });
     }
     if (typeRaw === 'need') {
       if (result.need) { result.needProblem = `More than one "need" row (rows ${result.need.row} and ${row}).`; return; }

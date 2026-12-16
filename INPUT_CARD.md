@@ -2,6 +2,8 @@
 
 Curefund reads one file, `family.csv`, and optional documents next to it. Use it to make your own case.
 
+**Excel works too.** Save the same columns as `family.xlsx` (first sheet; a header row, then one row per source) and upload it, or put it in a case folder instead of `family.csv`. Dates typed as Excel dates and rates typed as percentages (`7.1%`) are read correctly. Test: [test/fixtures/excel-family/family.xlsx](test/fixtures/excel-family/family.xlsx) plans exactly like sample 1.
+
 ## family.csv columns
 
 | column | required | example | meaning |

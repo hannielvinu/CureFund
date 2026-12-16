@@ -9,6 +9,8 @@ import { demoKey, same, INTERNAL_HEADER } from './common';
 const COOKIE = 'cf_demo';
 
 export function route(pathname: string): { port: number; path: string; open: boolean } | null {
+  // Never forward a path that tries to climb out (../, encoded dots or slashes, backslashes).
+  if (/\.\.|%2e|%2f|%5c|\\/i.test(pathname)) return null;
   const hp = Number(process.env.HOSPITAL_PORT ?? 8801), cp = Number(process.env.CUREFUND_PORT ?? 8794);
   let m = pathname.match(/^\/hospital(\/.*)?$/);
   if (m) {

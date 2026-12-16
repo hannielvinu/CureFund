@@ -82,7 +82,7 @@ export class Store {
 
   listCases(): string[] {
     if (!fs.existsSync(this.casesDir)) return [];
-    return fs.readdirSync(this.casesDir).filter(d => fs.existsSync(path.join(this.casesDir, d, 'family.csv'))).sort();
+    return fs.readdirSync(this.casesDir).filter(d => ['family.csv', 'family.xlsx'].some(f => fs.existsSync(path.join(this.casesDir, d, f)))).sort();
   }
 
   /** Make a case folder from cases/ the active case. */

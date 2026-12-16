@@ -21,7 +21,8 @@
     "tunnel": "node scripts/tunnel.mjs",
     "live": "tsc -p . && node scripts/live-smoke.mjs",
     "mutation": "node scripts/mutation.mjs",
-    "fuzz": "node scripts/fuzz.mjs"
+    "fuzz": "node scripts/fuzz.mjs",
+    "attack": "tsc -p . && node --test out/test/attack.test.js"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",

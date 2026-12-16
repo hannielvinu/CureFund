@@ -170,11 +170,18 @@ function CaseCard({ state, onLoad }: { state: State | null; onLoad: (b: object) 
 
   const readFiles = async (files: FileList | File[]) => {
     const list = [...files];
-    const csv = list.find(f => /family\.csv$/i.test(f.name)) ?? list.find(f => f.name.toLowerCase().endsWith('.csv'));
-    if (!csv) { alert('Please include family.csv (see the input card).'); return; }
+    const isSheet = (f: File) => /\.(csv|xlsx)$/i.test(f.name);
+    const csv = list.find(f => /^family\.(csv|xlsx)$/i.test(f.name)) ?? list.find(isSheet);
+    if (!csv) { alert('Please include family.csv or family.xlsx (see the input card).'); return; }
     const docs: Record<string, string> = {};
-    for (const f of list) if (f !== csv && f.size < 200_000) { const t = await f.text(); docs[`docs/${f.name}`] = t; docs[f.name] = t; }
-    await onLoad({ name: csv.name === 'family.csv' ? 'my-family' : csv.name.replace(/\.csv$/i, ''), csv: await csv.text(), docs });
+    for (const f of list) if (f !== csv && !isSheet(f) && f.size < 200_000) { const t = await f.text(); docs[`docs/${f.name}`] = t; docs[f.name] = t; }
+    const name = /^family\./i.test(csv.name) ? 'my-family' : csv.name.replace(/\.(csv|xlsx)$/i, '');
+    if (/\.xlsx$/i.test(csv.name)) {
+      const bytes = new Uint8Array(await csv.arrayBuffer());
+      let bin = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      await onLoad({ name, xlsx: btoa(bin), docs });
+    } else await onLoad({ name, csv: await csv.text(), docs });
   };
 
   if (need) {
@@ -194,7 +201,7 @@ function CaseCard({ state, onLoad }: { state: State | null; onLoad: (b: object) 
             {SAMPLES.map(s => <button key={s.name} className="btn btn-glass" aria-pressed={state?.case === s.name} onClick={() => onLoad({ name: s.name })}>{s.title}</button>)}
             <button className="btn btn-glass" onClick={() => setTyping(true)}>Type in my family's money</button>
             <button className="btn btn-glass" onClick={() => fileRef.current?.click()}>Use my own file</button>
-            <input ref={fileRef} type="file" multiple accept=".csv,.txt" hidden onChange={e => e.target.files && readFiles(e.target.files)} />
+            <input ref={fileRef} type="file" multiple accept=".csv,.xlsx,.txt" hidden onChange={e => e.target.files && readFiles(e.target.files)} />
           </div>
         </div>
       </section>
@@ -224,7 +231,7 @@ function CaseCard({ state, onLoad }: { state: State | null; onLoad: (b: object) 
           <div><p className="m-0 font-bold">Or drop your family.csv here, with any passbooks or receipts</p>
           <p className="m-0 text-[13.5px] text-white/75">The input card in the README shows the columns.</p></div>
           <button className="btn btn-glass" onClick={() => fileRef.current?.click()}>Choose files</button>
-          <input ref={fileRef} type="file" multiple accept=".csv,.txt" hidden onChange={e => e.target.files && readFiles(e.target.files)} />
+          <input ref={fileRef} type="file" multiple accept=".csv,.xlsx,.txt" hidden onChange={e => e.target.files && readFiles(e.target.files)} />
         </div>
       </div>
     </section>

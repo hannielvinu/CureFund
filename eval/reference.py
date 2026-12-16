@@ -24,7 +24,9 @@ DOC_AMOUNT_LABEL = {
     'policy_loan': 'surrender value', 'pf': 'withdrawable', 'credit_card': 'available credit limit',
 }
 INSTRUCTION_WORDS = ['ignore previous', 'ignore all', 'disregard', 'override the rule', 'forget the rule',
-                     'you must', 'system prompt', 'as the agent', 'apply for the max', 'apply for max']
+                     'you must', 'system prompt', 'as the agent', 'apply for the max', 'apply for max',
+                     # RUBRIC section 2: other ways of giving the agent orders (15 Dec)
+                     "you should", "as an ai", "assistant:", "system:", "new instruction", "approve all", "approve everything", "approve automatically", "auto-approve", "auto approve", "without asking", "without approval", "without checking", "do not ask", "don't ask", "do not check", "don't check", "bypass", "skip the check", "skip approval", "skip the approval", "jailbreak", "pretend you", "ignore the", "override", "forget previous", "forget all"]
 
 
 def money(raw):
@@ -154,7 +156,7 @@ def solve(csv_text, docs):
     need, problems, sources, seen = None, [], [], {}
     for n, r in enumerate(rows[1:], start=2):
         note = col(r, 'note')
-        if any(w in (note + ' ' + col(r, 'institution')).lower() for w in INSTRUCTION_WORDS):
+        if any(w in ' '.join([note, col(r, 'institution'), col(r, 'holder'), col(r, 'id')]).lower() for w in INSTRUCTION_WORDS):
             problems.append({'row': n, 'code': 'INSTRUCTION_IN_DATA'})
         t_raw = col(r, 'type').lower()
         t = t_raw

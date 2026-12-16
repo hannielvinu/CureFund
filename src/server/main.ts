@@ -6,7 +6,7 @@ import * as crypto from 'node:crypto';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { Store } from './store';
 import { buildMcp, ToolEnv, setScheduleStatus } from './tools';
-import { deskSheet, familyMessage, summarize, parseFamilyCsv, planCase } from '../engine';
+import { deskSheet, familyMessage, summarize, parseFamilyCsv, planCase, xlsxToCsv } from '../engine';
 import { Relay } from './relay';
 import { Papers, photoOf } from './papers';
 import { LiveEnv, onHook, liveSummary, resetLive, tellAgent } from './live';
@@ -163,12 +163,15 @@ export function createServer(opts: Partial<ToolEnv> & { dataDir?: string; casesD
     if (p === '/api/cases' && req.method === 'GET') return json(res, 200, { cases: store.listCases(), active: store.state.caseName });
     if (p === '/api/case' && req.method === 'POST') {
       const b = JSON.parse(await readBody(req) || '{}');
-      if (b.name && !b.csv) store.useCaseDir(String(b.name));
-      else if (typeof b.csv === 'string') {
+      if (b.name && typeof b.csv !== 'string' && typeof b.xlsx !== 'string') store.useCaseDir(String(b.name));
+      else if (typeof b.csv === 'string' || typeof b.xlsx === 'string') {
+        let csv: string;
+        try { csv = typeof b.xlsx === 'string' ? xlsxToCsv(Buffer.from(b.xlsx, 'base64')) : b.csv; }
+        catch (e) { return json(res, 400, { error: `Could not read that spreadsheet: ${(e as Error).message} Save it as .xlsx or .csv and try again.` }); }
         const docs: Record<string, string> = {};
         for (const [k, v] of Object.entries(b.docs ?? {})) if (typeof v === 'string' && v.length < 200_000) docs[k] = v;
-        store.setCase(String(b.name || 'uploaded'), b.csv, docs);
-      } else return json(res, 400, { error: 'Send {name} for a sample case or {csv, docs} for your own.' });
+        store.setCase(String(b.name || 'uploaded'), csv, docs);
+      } else return json(res, 400, { error: 'Send {name} for a sample case, or {csv, docs} or {xlsx (base64), docs} for your own.' });
       const c = store.activeCase();
       return json(res, 200, { case: c.name, parsed: c.parsed });
     }

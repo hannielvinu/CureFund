@@ -3,11 +3,14 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { parseFamilyCsv, ParsedCase } from './parse';
 import { buildPlan, Plan } from './plan';
+import { xlsxToCsv } from './xlsx';
 
 export interface LoadedCase { dir: string; name: string; csv: string; docs: Record<string, string>; parsed: ParsedCase }
 
 export function loadCaseDir(dir: string): LoadedCase {
-  const csv = fs.readFileSync(path.join(dir, 'family.csv'), 'utf8');
+  const csvPath = path.join(dir, 'family.csv');
+  // A case folder may hold the spreadsheet itself (family.xlsx) instead of family.csv.
+  const csv = fs.existsSync(csvPath) ? fs.readFileSync(csvPath, 'utf8') : xlsxToCsv(fs.readFileSync(path.join(dir, 'family.xlsx')));
   const parsed = parseFamilyCsv(csv);
   const docs: Record<string, string> = {};
   for (const s of parsed.sources) {

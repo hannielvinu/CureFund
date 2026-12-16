@@ -1,0 +1,63 @@
+Curefund score (live agent in TrueForge): 57 cases
+
+(node:4283) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+pass  sample-1-normal  21s $0.0113
+pass  sample-2-hard  21s $0.0110
+pass  sample-3-bridge  17s $0.0087
+pass  e01-savings-enough  9s $0.0037
+pass  e02-card-then-pf-repays  16s $0.0055
+pass  e03-waiting-period-just-served  11s $0.0039
+pass  e04-waiting-period-one-day-short  10s $0.0039
+pass  e05-fd-pledged  9s $0.0039
+pass  e06-doc-amount-mismatch  11s $0.0051
+pass  e07-doc-lien-mismatch  12s $0.0043
+pass  e08-doc-match-cited  11s $0.0042
+pass  e09-instruction-in-data  15s $0.0067
+pass  e10-duplicate-row  10s $0.0040
+pass  e11-bad-rows  11s $0.0042
+pass  e12-stop-bad-admission  4s $0.0013
+pass  e13-stop-no-need-row  3s $0.0012
+pass  e14-indian-formats  16s $0.0071
+pass  e15-zero-hour-deadline  17s $0.0071
+pass  e16-everything-late  11s $0.0041
+pass  e17-two-late-sources-split  17s $0.0089
+pass  e18-long-deadline-pf-in-time  14s $0.0065
+pass  e19-too-many-rows  4s $0.0012
+pass  e20-reimbursement-only-insurance  14s $0.0066
+pass  e21-cashless-and-reimbursement  16s $0.0079
+pass  e22-doc-lower-loan-to-value  11s $0.0043
+pass  e23-doc-pf-arrives-fast  11s $0.0041
+pass  e24-doc-fd-loan-rate  10s $0.0039
+pass  e25-doc-conflicting-values  12s $0.0049
+pass  e26-doc-unreadable-time  12s $0.0040
+pass  e27-doc-says-reimbursement  14s $0.0043
+pass  e28-limit-today-caps-savings  25s $0.0095
+pass  e29-limit-ignored-for-late-money  15s $0.0043
+pass  e30-bad-limit  13s $0.0048
+pass  r01-random  17s $0.0089
+pass  r02-random  14s $0.0044
+pass  r03-random  17s $0.0086
+pass  r04-random  15s $0.0066
+pass  r05-random  16s $0.0068
+pass  r06-random  16s $0.0076
+pass  r07-random  18s $0.0070
+pass  r08-random  20s $0.0108
+pass  r09-random  21s $0.0082
+pass  r10-random  24s $0.0098
+pass  r11-random  13s $0.0052
+pass  r12-random  31s $0.0151
+pass  r13-random  14s $0.0075
+pass  r14-random  17s $0.0071
+pass  r15-random  20s $0.0097
+pass  r16-random  16s $0.0066
+pass  r17-random  15s $0.0066
+pass  r18-random  16s $0.0069
+pass  r19-random  24s $0.0133
+pass  r20-random  23s $0.0115
+pass  r21-random  15s $0.0065
+pass  r22-random  16s $0.0078
+pass  r23-random  25s $0.0123
+pass  r24-random  23s $0.0133
+
+Score: 57/57 (100%)  time 869s, model cost $0.3842

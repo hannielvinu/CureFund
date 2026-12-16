@@ -306,3 +306,18 @@ test('limit_today caps what reaches the desk, and a declined source is rebuilt a
   assert.equal(re.allocations.find(a => a.id === 'G')!.amount, 75000);
   assert.equal(re.shortfall, 300000 - 60000 - 80000 - 75000);
 });
+
+import { xlsxToCsv } from '../src/engine/xlsx';
+test('an Excel workbook (.xlsx) with typed dates, % rates and two sheets plans exactly like sample 1', () => {
+  const xlsx = fs.readFileSync(path.join(root, 'test', 'fixtures', 'excel-family', 'family.xlsx'));
+  const csv = xlsxToCsv(xlsx);
+  assert.match(csv, /2023-04-01/);           // a DD/MM/YYYY date cell becomes ISO
+  assert.match(csv, /,7\.1%,/);              // a 0.00% cell becomes 7.1%
+  assert.doesNotMatch(csv, /ignore me/);     // only the first sheet is read
+  const sample = loadCaseDir(path.join(root, 'cases', 'sample-1-normal'));
+  const fromExcel = buildPlan(parseFamilyCsv(csv), sample.docs);
+  const fromCsv = planCase(sample);
+  assert.equal(fromExcel.familyCost, fromCsv.familyCost);
+  assert.deepEqual(fromExcel.allocations.map(a => [a.id, a.amount, a.cost]), fromCsv.allocations.map(a => [a.id, a.amount, a.cost]));
+  assert.throws(() => xlsxToCsv(Buffer.from('not a workbook')), /not an \.xlsx/);
+});
